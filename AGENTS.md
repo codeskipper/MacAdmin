@@ -4,8 +4,9 @@ Guidance for coding agents working in this repository of macOS admin scripts and
 
 ## Repository layout
 
-- `scripts/` – Scripts run as root by an MDM, a launch daemon, or a self-service catalog; `scripts/experimental/` for unfinished work.
-- `sensors/` – Inventory scripts whose standard output is the reported value: WS1 sensors, usable as Jamf Pro extension attributes or similar in other tools with output adapted (for example Jamf's `<result>…</result>` wrapper).
+- `scripts/` – MDM-agnostic scripts run as root by an MDM, a launch daemon, or a self-service catalog; `scripts/experimental/` for unfinished work.
+- `sensors/` – MDM-agnostic inventory scripts whose standard output is the reported value: WS1 sensors, usable as Jamf Pro extension attributes or similar in other tools with output adapted (for example Jamf's `<result>…</result>` wrapper).
+- `ws1_scripts/` and `ws1_sensors/` – Scripts and sensors that depend on, or are written for, Workspace ONE UEM or Intelligent Hub. New WS1-specific scripts, such as the planned device tag self-service script, belong in `ws1_scripts/`.
 - `dev-work/` – Dated plans and prompts (`YYYY-MM-DD <topic>.md`). Keep plans current when findings change, and separate verified facts from unverified reports.
 - Use feature branches (for example `feature/<topic>`) and descriptive commit messages.
 
@@ -13,34 +14,35 @@ Guidance for coding agents working in this repository of macOS admin scripts and
 
 Classification based on what the code actually calls, as of 2026-11-29. Mentions of WS1 or Intelligent Hub only as an example launcher do not make a script WS1-specific.
 
-**WS1-specific** (requires Workspace ONE UEM or Intelligent Hub):
+**WS1-specific** (requires Workspace ONE UEM or Intelligent Hub; kept in `ws1_scripts/`):
 
 | File | Dependency |
 | --- | --- |
-| `scripts/managed_device_registration_leave.zsh` | Hub's bundled `AadRegistrationTool` and `/usr/local/bin/hubcli notify` |
-| `scripts/managed_device_registration_status.zsh` | Hub's bundled `AadRegistrationTool` and `hubcli notify` |
-| `scripts/managed_device_registration_notifier.zsh` | Hub feature-flag plist under `/Library/Application Support/AirWatch/Data/`, `AadRegistrationTool`, and `hubcli notify` |
-| `scripts/dummy.zsh` | No dependency in code, but its purpose is WS1-specific: an uninstall script that prevents removal of WS1 macOS native apps when they go out of scope |
+| `ws1_scripts/managed_device_registration_leave.zsh` | Hub's bundled `AadRegistrationTool` and `/usr/local/bin/hubcli notify` |
+| `ws1_scripts/managed_device_registration_status.zsh` | Hub's bundled `AadRegistrationTool` and `hubcli notify` |
+| `ws1_scripts/managed_device_registration_notifier.zsh` | Hub feature-flag plist under `/Library/Application Support/AirWatch/Data/`, `AadRegistrationTool`, and `hubcli notify` |
+| `ws1_scripts/dummy.zsh` | No dependency in code, but its purpose is WS1-specific: an uninstall script that prevents removal of WS1 macOS native apps when they go out of scope |
 
-**WS1-oriented, agnostic code:**
+**WS1-oriented, agnostic code** (kept in `ws1_sensors/` because they are written for WS1; their `# requires:` lines state that the code itself is agnostic):
 
 | File | Note |
 | --- | --- |
-| `sensors/copilot_legacy_app_cleanup.zsh` | Code is agnostic (runs as root, no WS1 calls); written for the Munki engine embedded in Intelligent Hub, and its script-name fallback assumes WS1 running scripts from a temporary file. Useful with any Munki-based deployment. |
-| `sensors/pkg_version.zsh` | Expects `pkg_id` from a WS1 script variable; any tool that sets that environment variable works (or re-enable `pkg_id="$1"`). |
-| `sensors/pkginfo.zsh` | Takes `pkg_id` from `$1`; comments describe the WS1 variable alternative. |
+| `ws1_sensors/copilot_legacy_app_cleanup.zsh` | Code is agnostic (runs as root, no WS1 calls); written for the Munki engine embedded in Intelligent Hub, and its script-name fallback assumes WS1 running scripts from a temporary file. Useful with any Munki-based deployment. |
+| `ws1_sensors/pkg_version.zsh` | Expects `pkg_id` from a WS1 script variable; any tool that sets that environment variable works (or re-enable `pkg_id="$1"`). |
+| `ws1_sensors/pkginfo.zsh` | Takes `pkg_id` from `$1`; comments describe the WS1 variable alternative. |
 
 **MDM-agnostic:** `scripts/console_user_demote.zsh`, `scripts/console_user_promote.zsh`, `scripts/erase_assist_launcher.zsh` (these three mention Intelligent Hub only as one possible self-service launcher), `scripts/switch_script.zsh`, `scripts/xcode_command_line_tools_install.zsh`, `scripts/experimental/*`, `sensors/battery_charge_limit.zsh`, `sensors/defender_*.zsh`, `sensors/snow_lm_*.zsh`, and `sensors/uptime.zsh`.
 
 Rules:
 
+- Place files by intended platform: WS1-specific and WS1-oriented files in `ws1_scripts/` or `ws1_sensors/`, everything else in `scripts/` or `sensors/`. Move files with `git mv` when they are reclassified.
 - Keep agnostic scripts agnostic: do not add WS1 calls (`hubcli`, Hub paths, UEM API) to them. Put MDM-specific behavior in a separate script or make it optional and detected at run time.
 - State the dependency in the header of new or changed scripts, for example `# requires: Workspace ONE Intelligent Hub (hubcli)` or `# requires: none (MDM-agnostic)`, and update the tables above when adding, removing, or reclassifying files.
 - Apply the WS1 and UEM API sections below only to WS1-specific work. Prefer generic wording in agnostic scripts, naming WS1 only as an example.
 
 ## Script conventions
 
-Follow `sensors/copilot_legacy_app_cleanup.zsh` as the reference for structure, naming, configuration, and logging:
+Follow `ws1_sensors/copilot_legacy_app_cleanup.zsh` as the reference for structure, naming, configuration, and logging:
 
 - `#!/usr/bin/env zsh`, a header comment with `script:` and `purpose:`, the expected execution context (for example root), and the MDM dependency.
 - Hardcoded settings at the top, including `VERSION` and `SCRIPT`.
