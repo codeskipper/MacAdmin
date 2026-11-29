@@ -1,6 +1,7 @@
 #!/usr/bin/env zsh
 
 # dig through the battery charging state file for battery charge limit and return the value
+# requires: none (MDM-agnostic)
 preference_file_path="/Library/Preferences/com.apple.powerd.charging.plist"
 policies_key="policies"
 

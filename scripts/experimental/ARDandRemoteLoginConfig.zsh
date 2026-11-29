@@ -5,6 +5,7 @@
 # SSH will be allowed to ALL user accounts
 # thanks to https://community.jamf.com/general-discussions-2/dealing-w-screen-sharing-on-macos-10-14-and-10-15-13781?postid=93937#post93937
 # NB - this script must be run as root and AFTER sending the EnableRemoteDesktop MDM command as described in https://macops.ca/managing-screen-sharing-in-monterey-12.1/
+# requires: none (MDM-agnostic)
 
 # get the currently signed in user
 currentUser=$( echo "show State:/Users/ConsoleUser" | scutil | awk '/Name :/ { print $3 }' )

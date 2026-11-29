@@ -1,6 +1,7 @@
 #!/usr/bin/env zsh
 
 # Interrogate Microsoft Defender and return Health status detail for overall health
+# requires: none (MDM-agnostic; reports on Microsoft Defender)
 
 # use original executable instead of symlink at /usr/local/bin/mdatp to eliminate install issue
 MDATP_COMMAND="/Applications/Microsoft Defender.app/Contents/Resources/Tools/wdavdaemonclient"

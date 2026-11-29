@@ -1,6 +1,7 @@
 #!/usr/bin/env zsh
 
 ## Sensor to report if a pkg is installed according to its receipt, what version, and when  
+# requires: none (MDM-agnostic; pkg_id as argument $1)
 
 # You can create and set the variable for this sensor in WorkSpace ONE UEM, e.g.
 # pkg_id=com.equinor.macos.equinor-anyconnect-settings

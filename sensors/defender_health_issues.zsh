@@ -1,6 +1,7 @@
 #!/usr/bin/env zsh
 
 # Interrogate Microsoft Defender and return Health status detail with summary of any health issues
+# requires: none (MDM-agnostic; reports on Microsoft Defender)
 
 
 # use original executable instead of symlink at /usr/local/bin/mdatp to eliminate install issue

@@ -1,5 +1,6 @@
 #!/usr/bin/env zsh
 # Google Chrome - TEST settings to dispel the account picker shown when visiting sites that use MS Entra federated ID
+# requires: none (MDM-agnostic)
 
 # AI prompt
 # how can I automatically select the main account in the dialog to pick an account for the entra id provider in chrome on a mac

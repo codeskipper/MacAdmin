@@ -3,6 +3,7 @@
 # settings for transition from WS1 AadRegistrationTool to Microsoft InTune Company Portal
 # for (Portal)SSO and Conditional Access registration
 # See https://docs.omnissa.com/bundle/macOS-Device-ManagementVSaaS/page/PSSOEntra.html#enable_feature_flag_for_device_registration_and_compliance_with_entra_id_via_intune_company_portal
+# requires: Workspace ONE Intelligent Hub (AirWatch feature-flag plist, bundled AadRegistrationTool, /usr/local/bin/hubcli)
 plistFile="/Library/Application Support/AirWatch/Data/com.ws1.hub.flags.plist"
 featureFlag="MacOSConditionalAccessUsingCompanyPortalFeatureFlag"
 if [ -e "$plistFile" ]; then

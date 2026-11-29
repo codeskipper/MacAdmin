@@ -1,5 +1,7 @@
 #!/usr/bin/env zsh
 
+# requires: none (MDM-agnostic; reports on Microsoft Defender)
+
 # get list of processes matching processes, return code 1 if no match
 # alternately, might want to test for test for process 'wdavdaemon_unprivileged'
 processList="$(pgrep 'Microsoft Defender Helper')"

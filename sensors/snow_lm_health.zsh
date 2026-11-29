@@ -2,6 +2,7 @@
 
 # snow_lm_last_health.zsh
 # Purpose: return status for installation
+# requires: none (MDM-agnostic; reports on Snow License Manager)
 #
 # How:
 # - check if the Snow Licence Manager Launch Daemon is installed

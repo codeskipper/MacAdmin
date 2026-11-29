@@ -3,6 +3,7 @@
 # script: console_user_demote.zsh
 # purpose: service script to demote users logged into the console of a Mac
 #    typically used to make sure user accounts are type standard and privileges to be managed with another solution
+# requires: none (MDM-agnostic)
 
 # The presumption is that this script will be executed as root from a launch daemon
 # or triggered using some self-service tool such as WorkSpace ONE Intelligent Hub.

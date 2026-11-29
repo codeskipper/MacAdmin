@@ -3,6 +3,7 @@
 # show a timestamp at the given interval, starting from a multiple of that interval after the hour, and on each interval multiple
 # useful for documenting timing of events happening on screen
 # endless loop, end with keyboard interrupt (^C)
+# requires: none (MDM-agnostic)
 
 # Define the desired interval in seconds (e.g., 300 for every 5 minutes) default:60
 # set the environment variable before calling she script like

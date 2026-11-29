@@ -1,5 +1,7 @@
 #!/usr/bin/env zsh
 
+# requires: Workspace ONE Intelligent Hub (bundled AadRegistrationTool, /usr/local/bin/hubcli)
+
 loggedInUser=$(stat -f '%Su' /dev/console)
 uid=$(id -u "${loggedInUser}")
 

@@ -4,6 +4,7 @@
 # purpose: sensor to clear the way for the new Microsoft 365 Copilot app (pkg install, bundle ID com.microsoft.m365copilot)
 #    by removing the legacy App Store "Copilot" app (bundle ID com.microsoft.copilot-mac) that lives at the
 #    same path /Applications/Copilot.app, and report what was found/done.
+# requires: none (MDM-agnostic code; written for the Munki engine embedded in Workspace ONE Intelligent Hub)
 
 # Why a sensor: Munki (embedded in WS1 Intelligent Hub) compares only the version of the bundle found at the
 # installs path, not its bundle ID. The legacy app's CFBundleVersion sorts higher than the new app's, so Munki
