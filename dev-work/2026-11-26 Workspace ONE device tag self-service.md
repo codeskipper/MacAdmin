@@ -13,7 +13,7 @@
 Steps 2 and 3 are implemented; steps 1, 4, and 5 remain (tenant role, probing, on-device validation, pilot).
 
 - **Device script:** `ws1_scripts/device_tag_self_service.zsh` (version `2026-11-30 #1`, about 19 KB). Uses MDM v1 serial lookup, MDM v2 tag search, MDM v1 device tags `GET`, and the single-device MDM v1 `POST`/`DELETE` association endpoints (the v2 `BulkInput` and v1 `adddevices` alternatives are not used).
-- **Documentation:** `ws1_scripts/device_tag_self_service/README.md` covers UEM setup, variables, role operations, publishing, security, the test plan, and the probe checklist.
+- **Documentation:** `ws1_scripts/device_tag_self_service/device_tag_self_service.md` covers UEM setup, variables, role operations, publishing, security, the test plan, and the probe checklist.
 - **Tests:** `ws1_scripts/device_tag_self_service/tests/run_tests.zsh` runs 68 offline cases against fixtures in `tests/fixtures/`. The fixtures are **synthetic**, built from the tenant OpenAPI schemas; replace them with sanitized probe recordings.
 - **Launcher:** `ws1_scripts/device_tag_self_service/launcher.zsh` stores settings in a dedicated keychain, writes them through `security -i` on standard input, runs in dry-run mode by default with `--apply` and a typed confirmation, and can `--record` sanitized responses.
 
