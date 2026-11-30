@@ -8,6 +8,39 @@
 4. Resolve the open API questions and verify the OAuth role's effective permissions by probing the tenant from the admin Mac or a disposable enrolled test Mac with Bruno or a launcher script (see API probing), using test devices and tags, before distributing production credentials. Accept the residual endpoint risk of UEM script variables (see Security assessment); no canary test is planned.
 5. Test with mocked API responses and validate the tool paths, TLS (including corporate TLS inspection), proxies, UEM script size and timeout on a test Mac before a controlled production pilot. Verify Hub 26.04 or later on target Macs and confirm support for the deployed macOS, UEM, and Hub versions. Publish separate self-service actions for adding and removing the configured tag to eligible, non-employee-owned devices.
 
+### Status (2026-11-30)
+
+Steps 2 and 3 are implemented; steps 1, 4, and 5 remain (tenant role, probing, on-device validation, pilot).
+
+- **Device script:** `ws1_scripts/device_tag_self_service.zsh` (version `2026-11-30 #1`, about 19 KB). Uses MDM v1 serial lookup, MDM v2 tag search, MDM v1 device tags `GET`, and the single-device MDM v1 `POST`/`DELETE` association endpoints (the v2 `BulkInput` and v1 `adddevices` alternatives are not used).
+- **Documentation:** `ws1_scripts/device_tag_self_service/README.md` covers UEM setup, variables, role operations, publishing, security, the test plan, and the probe checklist.
+- **Tests:** `ws1_scripts/device_tag_self_service/tests/run_tests.zsh` runs 68 offline cases against fixtures in `tests/fixtures/`. The fixtures are **synthetic**, built from the tenant OpenAPI schemas; replace them with sanitized probe recordings.
+- **Launcher:** `ws1_scripts/device_tag_self_service/launcher.zsh` stores settings in a dedicated keychain, writes them through `security -i` on standard input, runs in dry-run mode by default with `--apply` and a typed confirmation, and can `--record` sanitized responses.
+
+Verified from the tenant OpenAPI specifications (downloaded 2026-11-30):
+
+- `POST /api/mdm/devices/{device_uuid}/tags/{tag_uuid}` returns `201`, `400` errorCode `5299` ("Tag is already associated with the device."), `403` errorCode `8` ("Tag not accessible to device."), and `404` errorCode `5298`.
+- `DELETE` returns `204`, `400` errorCode `5300` ("Tag is not associated with the device."), and `404` errorCode `5298`.
+- `GET /api/mdm/devices/{uuid}/tags` returns `{"tags":[{"uuid","name","date_tagged"}]}`.
+- Tag search returns `{"tags":[{"uuid","name","organization_group_uuid","organization_group_name","system_tag"}],"total"}`, with a 0-based `page` and a 64-character limit on `search_text`.
+- The v1 `Device` model includes `LocationGroupId` as `{Id, Name, Uuid}`, so the organization-group check compares UUIDs.
+- The specifications list `aw-tenant-code` as an API key security scheme; whether it is required with OAuth remains open.
+- No role permission names are given.
+
+Verified locally: the real-curl config quoting sends secrets intact, a bodiless `POST` sends `Content-Length: 0`, an expired certificate fails with curl exit `60`, and plain HTTP is refused.
+
+Unverified assumptions in the script, to confirm by probing:
+
+- `Platform` is `AppleOsX`, `EnrollmentStatus` is `Enrolled`, and `Ownership` uses `C`/`E`/`S`.
+- How a device with no tags is returned (`200` with an empty list, or `204`; both are handled).
+- Whether a bodiless `POST` is accepted.
+- Duplicate-serial behavior.
+
+Two Zsh pitfalls were found by the tests and fixed:
+
+- An unquoted `=https` triggers equals expansion.
+- `local path` clobbers `PATH`.
+
 ### Omnissa documentation findings
 
 The [macOS script documentation](https://docs.omnissa.com/macOS-Device-Management-VSaaS/AutomateScriptsmacOSDevices/) explicitly recommends UEM script variables to protect sensitive static data such as passwords and API keys. The documentation also describes dynamic UEM lookup values, direct variable references in Bash and Zsh, user or system execution contexts, and publishing scripts through the Intelligent Hub app catalog. Script assignment to employee-owned devices is not permitted.
@@ -56,7 +89,7 @@ Guidelines:
 ### Implementation and deployment
 
 - **Language:** Use Zsh with `/usr/bin/curl` for HTTP and `/usr/bin/jq` for JSON, targeting macOS 26 or later, where all three are part of the operating system. This avoids a separate runtime dependency, matches Omnissa's documented direct variable references for Zsh, and follows the conventions of `ws1_sensors/copilot_legacy_app_cleanup.zsh`. Python was considered for structured JSON handling and unit testing, but it was rejected for the reasons below.
-- **Decision rationale:** Python's `ssl` module does not use the macOS keychain, so trusting a corporate TLS-inspection CA would require exporting it to a PEM bundle or calling curl anyway. Python would also add a dependency on fleet-managed [MacAdmins Python](https://github.com/macadmins/python) and require verifying which interpreter UEM selects. Apple's curl uses the system trust store, including System keychain CAs trusted by an administrator or configuration profile, and system proxy settings. jq handles JSON parsing, construction, and pagination.
+- **Decision rationale:** Python's `ssl` module does not use the macOS keychain, so trusting a corporate TLS-inspection CA would require exporting it to a PEM bundle or calling curl anyway. Python would also add a dependency on fleet-managed [MacAdmins Python](https://github.com/macadmins/python) and require verifying which interpreter UEM selects. Apple's curl uses the system trust store (verified 2026-11-30: `curl 8.7.1 (SecureTransport)` on macOS), including System keychain CAs trusted by an administrator or configuration profile. Whether it also uses the system proxy settings is **unverified**; curl honors `https_proxy`/`all_proxy` environment variables, which the UEM context may not set. Verify on a test Mac. jq handles JSON parsing, construction, and pagination.
 - **Tool paths:** Invoke `/usr/bin/curl` and `/usr/bin/jq` by absolute path so Homebrew or other versions earlier in `PATH` are never used. Fail clearly if either is missing. On a test Mac, record their versions in the UEM execution context, and retest after macOS upgrades.
 - **TLS inspection and proxies:** Rely on curl's macOS trust store integration rather than per-script CA files. Never disable certificate verification (`-k`/`--insecure`). On a test Mac behind TLS inspection, confirm that the inspection CA is trusted for SSL in the System keychain, that the token and API endpoints succeed in the UEM context, and that certificate failures produce a sanitized error and nonzero exit. Verify behavior with and without the corporate proxy.
 - **Secret handling in Zsh:** Keep the client secret and bearer token out of process arguments, which other local users can see. Pass credentials and the `Authorization` header to curl through `curl --config -` on standard input, written with the `print -r --` builtin. Do not use here-documents or here-strings for secrets, because Zsh may write them to temporary files. Do not pass secrets to jq with `--arg`; non-secret values such as the serial number and tag name may be passed that way. Build JSON with `jq -n --arg` instead of string concatenation, and URL-encode query values.

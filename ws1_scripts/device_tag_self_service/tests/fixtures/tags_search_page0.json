@@ -1,0 +1,19 @@
+{
+  "tags": [
+    {
+      "uuid": "44444444-4444-4444-4444-444444444444",
+      "name": "Self Service Test Extra",
+      "organization_group_uuid": "11111111-1111-1111-1111-111111111111",
+      "organization_group_name": "Test OG",
+      "system_tag": false
+    },
+    {
+      "uuid": "55555555-5555-5555-5555-555555555555",
+      "name": "Self Service Test Old",
+      "organization_group_uuid": "11111111-1111-1111-1111-111111111111",
+      "organization_group_name": "Test OG",
+      "system_tag": false
+    }
+  ],
+  "total": 3
+}
