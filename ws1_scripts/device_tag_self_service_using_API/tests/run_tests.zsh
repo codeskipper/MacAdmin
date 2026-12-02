@@ -1,14 +1,14 @@
 #!/bin/zsh
 
 # script: run_tests.zsh
-# purpose: offline tests for ws1_scripts/device_tag_self_service.zsh. Loads the script without running main,
+# purpose: offline tests for ws1_scripts/device_tag_self_service_using_API/device_tag_self_service.zsh. Loads the script without running main,
 #    replaces http_request with a stub that replays fixture responses in a strict expected order, and checks
 #    exit codes, output, the requests made, and that secrets never reach output, logs, or process arguments.
 # requires: none (no network, no UEM); macOS with /bin/zsh and /usr/bin/jq
 # usage: zsh run_tests.zsh [-v] [name-filter]
 
 HERE=${0:a:h}
-SCRIPT_FILE=${DEVICE_TAG_SCRIPT:-${HERE:h:h}/device_tag_self_service.zsh}
+SCRIPT_FILE=${DEVICE_TAG_SCRIPT:-${HERE:h}/device_tag_self_service.zsh}
 FIX=$HERE/fixtures
 TMP=$(/usr/bin/mktemp -d /tmp/device_tag_tests.XXXXXX)
 trap '/bin/rm -rf "$TMP"' EXIT

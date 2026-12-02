@@ -1,0 +1,149 @@
+# self_service flag sensor and Intelligence workflow
+
+A generic pattern for self-service requests on managed Macs: a Hub catalog script records the user's request as a flag in a preference domain and immediately triggers a sensor; the sensor reports the flag to Workspace ONE UEM; a Workspace ONE Intelligence workflow acts on the reported value server-side, for example by adding or removing a device tag. Suggested by Omnissa engineers as an alternative to `ws1_scripts/device_tag_self_service_using_API/device_tag_self_service.zsh` (see `2026-11-26 Workspace ONE device tag self-service.md`); no API credentials are delivered to endpoints.
+
+**Example use case (first implementation):** enabling Platform SSO (PSSO) on a Mac that does not have it yet. The request sets the flag `enable_psso`, and the workflow adds the device tag that scopes the PSSO configuration to the Mac.
+
+## Naming
+
+All components start with `self_service`, followed by the action and the use case, so further use cases can follow the same pattern. The device tag is additionally prefixed with `macOS_` to match the client's tag naming convention. Repository files use hyphens after the `self_service` prefix; UEM object names may need underscores (see Unverified).
+
+| Component | Generic pattern | PSSO example |
+| --- | --- | --- |
+| Request script (Hub catalog item) | `ws1_scripts/device_tag_self_service_using_workflow/self_service-<action>-<use_case>.zsh` | `self_service-enable-psso.zsh` |
+| Reverse request script (optional) | `ws1_scripts/device_tag_self_service_using_workflow/self_service-<reverse action>-<use_case>.zsh` | `self_service-disable-psso.zsh` |
+| Sensor | `ws1_scripts/device_tag_self_service_using_workflow/self_service-<use_case>.zsh` | `self_service-psso.zsh` (UEM sensor name `self_service_psso` if hyphens are not allowed) |
+| Preference domain | `<org reverse DNS>.self_service` | `com.example.self_service` (organization prefix to be decided) |
+| Flag key | `<action>_<use_case>` | `enable_psso` |
+| Device tag | `macOS_self_service-<use_case>` | `macOS_self_service-psso` |
+| Intelligence workflows | `self_service-<use_case>-add-tag`, `self_service-<use_case>-remove-tag` | `self_service-psso-add-tag`, `self_service-psso-remove-tag` |
+
+## Plan
+
+1. Create the request script `self_service-enable-psso.zsh` that writes the `enable_psso` flag and its metadata to the `self_service` preference domain and triggers the sensor with `hubcli`. Optionally create `self_service-disable-psso.zsh` for opting out. Publish them as Hub catalog items.
+2. Create the sensor `self_service-psso.zsh` that reads the flag from the preference domain and prints `True`, `False`, or `Unset`.
+3. Create the Intelligence workflows `self_service-psso-add-tag` and, if opting out is offered, `self_service-psso-remove-tag`, using the Workspace ONE UEM connector.
+4. Verify the open questions below on a test Mac and with a test tag before a pilot.
+
+### Status (2026-12-02)
+
+Steps 1 and 2 are implemented and tested offline; steps 3 and 4 remain (UEM sensor and scripts, Intelligence workflows, test Mac).
+
+- **Scripts:** `ws1_scripts/device_tag_self_service_using_workflow/self_service-enable-psso.zsh` and `self_service-disable-psso.zsh` (version `2026-12-02 #1`), identical except for name, `FLAG_VALUE`, and wording. Exit codes: `0` recorded and reported, `1` precondition, `2` preference, `3` trigger, `4` sensor result not confirmed.
+- **Sensor:** `ws1_scripts/device_tag_self_service_using_workflow/self_service-psso.zsh`, UEM name `self_service_psso`; outputs `True`, `False`, `Unset`, or `Invalid` (key present but not a Boolean, checked with `defaults read-type`).
+- **Preference domain:** placeholder `com.example.self_service`; set the organization prefix in all three files before deployment.
+- **Documentation:** `ws1_scripts/device_tag_self_service_using_workflow/self_service.md` (UEM configuration, adding a use case, test steps).
+- **Tests:** `ws1_scripts/device_tag_self_service_using_workflow/tests/run_tests.zsh`, 31 offline cases using real `/usr/bin/defaults` on a throwaway user domain and a `hubcli` stub whose trigger runs the real sensor. Four deliberate code mutations were each detected.
+- **Verified locally (non-root):** the request script refuses to run without root (exit `1`) and writes nothing; the sensor prints `Unset`; `defaults write -bool`/`-date` and `read-type` work by domain name; a missing key makes `defaults read` exit `1`; a standard user cannot list `/var/root/Library/Preferences`.
+- **Not yet run as root:** the on-device steps in `self_service.md`, including the `hubcli` response for a sensor that is not assigned.
+
+## Flow
+
+```
+Hub catalog item                        Sensor self_service-psso            UEM -> Intelligence
+ self_service-enable-psso --writes--> preference domain <--reads-- True/False/Unset --> workflow
+   then: hubcli sensors --trigger self_service_psso -------------> reported to UEM      add/remove tag
+```
+
+## Components
+
+### Preference domain
+
+Persist flags and metadata with the macOS preferences system (CFPreferences) through `/usr/bin/defaults`, addressing the domain by name, never by a plist file path, and never creating or editing plist files directly. According to what Apple has shared (reported by the administrator), `defaults` remains available for preference domains, while its plist file manipulation features move to another tool.
+
+- Domain: `<org reverse DNS>.self_service`, addressed by name. The request script and the sensor both run as root (System context), so they share root's preference domain; standard users can neither change nor read it. Use a domain that is not managed by a configuration profile, because managed preferences override values written locally.
+- Keys per flag, prefixed with the flag name so several use cases share the domain:
+  - `enable_psso` (Boolean): the request.
+  - `enable_psso_changed` (Date, UTC): when it was last set.
+  - `enable_psso_requested_by` (String): console user at the time of the request.
+  - `enable_psso_script_version` (String): `VERSION` of the request script.
+- Access the domain only through two small functions (`pref_write` and `pref_read`) in the script and sensor. They call `/usr/bin/defaults write|read <domain> <key>`, which keeps the domain name and tool invocation in one place. Going through the preferences system also keeps the `cfprefsd` cache consistent, which direct file edits do not.
+
+### Request script (`ws1_scripts/device_tag_self_service_using_workflow/self_service-enable-psso.zsh`)
+
+- Header: `# requires: Workspace ONE Intelligent Hub (hubcli)`. Structure, `VERSION`, `SCRIPT`, and `log()` follow `ws1_sensors/copilot_legacy_app_cleanup.zsh`.
+- Hardcoded settings at the top: preference domain, flag key (`enable_psso`), value (`true`), and sensor name. The optional `self_service-disable-psso.zsh` is the same code with value `false`, so a new use case only changes these settings.
+- System execution context. Steps: write the flag and metadata with `pref_write`, read them back with `pref_read` to confirm, run `/usr/local/bin/hubcli sensors --trigger <sensor name>`, confirm with `hubcli sensors --list --json` that the sensor's `resultValue` matches the request and its `lastExecutedTime` changed, and optionally tell the user through `/usr/local/bin/hubcli notify` that the change may take a while.
+- Exit `0` only when the flag and the sensor's local result were confirmed and the trigger succeeded. Otherwise exit nonzero, so that UEM shows **Failed**. A successful trigger reports the result to UEM immediately (see Verified facts); it does not confirm that Intelligence has received the value or run the workflow.
+- PSSO example: assign only to eligible, non-employee-owned Macs that do not have PSSO yet (for example a smart group excluding the `macOS_self_service-psso` tag), with **Show in Hub** enabled.
+
+Sketch (not final; `pref_write` and `pref_read` wrap `/usr/bin/defaults` with the domain name):
+
+```zsh
+pref_write "$FLAG" -bool "$VALUE"
+pref_write "${FLAG}_changed" -date "$(/bin/date -u '+%Y-%m-%d %H:%M:%S +0000')"
+pref_write "${FLAG}_requested_by" -string "$(/usr/bin/stat -f %Su /dev/console)"
+pref_write "${FLAG}_script_version" -string "$VERSION"
+[[ $(pref_read "$FLAG") == $EXPECTED ]] || { log "flag not confirmed"; exit 1; }
+/usr/local/bin/hubcli sensors --trigger "$SENSOR" || { log "sensor trigger failed"; exit 1; }
+result=$(/usr/local/bin/hubcli sensors --list --json | /usr/bin/jq -er --arg n "$SENSOR" \
+  '[.[] | select(.name == $n)] | if length == 1 then .[0].resultValue else error("sensor not found once") end') \
+  || { log "sensor result not readable"; exit 1; }
+[[ $result == $EXPECTED_SENSOR_VALUE ]] || { log "sensor reports '$result'"; exit 1; }
+```
+
+### Sensor (`ws1_scripts/device_tag_self_service_using_workflow/self_service-psso.zsh`)
+
+- Zsh, runs as root (System context), value type String; always exits `0`. Running as root is required to read root's preference domain.
+- Prints `True` or `False` from the `enable_psso` key, or `Unset` when the key is missing. The third state stops workflows from acting on Macs that never made a request.
+- Assign the sensor to the same smart group as the script. Besides the `hubcli` trigger, add a Schedule or Event trigger as a fallback, so that the value still reaches UEM if an immediate trigger fails.
+- The sensor name in UEM must match exactly the name the script passes to `--trigger`.
+
+Sketch:
+
+```zsh
+case $(pref_read enable_psso) in 1) print True;; 0) print False;; *) print Unset;; esac
+exit 0
+```
+
+### Intelligence workflows
+
+- **`self_service-psso-add-tag`:**
+  - Trigger: automatic.
+  - Filter: sensor `self_service_psso` equals `True` AND device tags do not contain `macOS_self_service-psso`, plus platform macOS and corporate ownership.
+  - Action: Workspace ONE UEM **Add Tag to Device**.
+- **`self_service-psso-remove-tag`** (only if opting out is offered):
+  - Filter: sensor equals `False` AND device tags contain `macOS_self_service-psso`.
+  - Action: **Remove Tag from Device**.
+- Because the filters check the current tags, the workflows are idempotent and do not fire again on every sensor report. `Unset` triggers no action.
+- Test with a dedicated test tag and test devices before switching to the production tag.
+
+## Comparison with the API script
+
+- **No endpoint secrets:** the OAuth client and its accepted residual risk (HUBM-11957, local administrators) disappear. The tag permission stays with the server-side UEM connector.
+- **Less device code:** no serial lookup, tag search, or association API calls on the Mac.
+- **Reusable:** further self-service requests only need a new flag key, request script, sensor, and workflow that follow the naming pattern.
+- **Auditability:** workflow history in Intelligence, plus the `_changed` and `_requested_by` metadata in the preference domain.
+- **Trade-off:** the result is asynchronous. The script can confirm only that the request was recorded and reported, not that the tag was applied.
+
+## Verified facts
+
+- `hubcli sensors --help` in Intelligent Hub for macOS 26.08.0 (admin Mac, 2026-12-01):
+  - Usage: `hubcli sensors [--list] | [--trigger <sensor name or identifier>]`.
+  - `--trigger` "Triggers the provided sensor and reports the result to UEM".
+  - `--list` with `--json` lists sensor values.
+- The administrator successfully ran `sudo hubcli sensors --trigger <sensor_name>` (2026-12-01). A System-context UEM script runs as root, so `sudo` is not needed there.
+- Triggering reports to UEM immediately: `sudo /usr/local/bin/hubcli sensors --trigger battery_charge_limit` printed "Successfully executed the Sensor and reported the result to UEM." (administrator's Mac, 2026-12-02). The exit status on success and failure was not recorded; check it together with the message.
+- `hubcli sensors --list --json` (Hub 26.08.0, admin Mac, 2026-12-02):
+  - Must run as root; otherwise it prints "Error : This command must be run as root" and exits `1`.
+  - Returns a JSON array of objects with `name`, `description`, `lastExecutedTime` (local time without time zone, for example `Wed, 2 Dec 2026, 09:43:36`), and `resultValue` (String).
+  - Lists the sensors assigned to the Mac. All 21 sensor names on the admin Mac use lowercase letters, digits, and underscores; this does not prove hyphens are rejected.
+  - Tested filter for one sensor: `jq -er --arg n <sensor> '[.[] | select(.name == $n)] | if length == 1 then .[0].resultValue else error("sensor not found once") end'`.
+
+## Unverified, to confirm on a test Mac and tenant
+
+- **Sensor reporting:**
+  - Delay from the immediate UEM report until the value appears in Intelligence, and from there until the workflow runs.
+  - Exit status of `--trigger` on success and on failure (for example an unknown sensor name or no network).
+  - Whether `--trigger` works for a sensor whose UEM trigger type is Schedule or Event only.
+  - Whether `--trigger` from a System-context script behaves like the tested interactive `sudo` run.
+- **UEM names:**
+  - UEM sensor naming restrictions: whether hyphens are allowed, or only lowercase letters, digits, and underscores.
+  - Allowed characters in device tag names.
+- **Intelligence:**
+  - Whether the Intelligence licence includes Workflows and the UEM connector actions **Add Tag to Device** and **Remove Tag from Device**.
+  - Whether sensor values are offered as workflow trigger and filter attributes (Device Sensors category), and how String values are compared.
+- **Preferences:**
+  - Source of Apple's statement that `defaults` stays available for preference domains while plist file manipulation moves to another tool.
+  - On a test Mac: that a value written by name in the request script (root) is read back by the sensor (root), and is not readable by a standard user.
+- **Alternative:** whether the PSSO configuration could be scoped directly from the sensor value (for example by smart-group criteria), making the tag unnecessary.

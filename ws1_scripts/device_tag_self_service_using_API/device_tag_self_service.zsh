@@ -7,7 +7,7 @@
 # requires: Workspace ONE UEM REST API (OAuth client credentials) and Workspace ONE Intelligent Hub 26.04 or later
 #    (script variables, HUBM-11957 fix); macOS 26 or later with /bin/zsh, /usr/bin/curl and /usr/bin/jq.
 # execution context: System (root) recommended; the script itself needs no root privileges.
-# documentation: ws1_scripts/device_tag_self_service/device_tag_self_service.md
+# documentation: ws1_scripts/device_tag_self_service_using_API/device_tag_self_service.md
 #
 # UEM script variables (referenced directly as environment variables):
 #   WS1_API_URL                 required  https://asXXXX.awmdm.com  (API server, without /api)

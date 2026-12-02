@@ -8,14 +8,18 @@
 4. Resolve the open API questions and verify the OAuth role's effective permissions by probing the tenant from the admin Mac or a disposable enrolled test Mac with Bruno or a launcher script (see API probing), using test devices and tags, before distributing production credentials. Accept the residual endpoint risk of UEM script variables (see Security assessment); no canary test is planned.
 5. Test with mocked API responses and validate the tool paths, TLS (including corporate TLS inspection), proxies, UEM script size and timeout on a test Mac before a controlled production pilot. Verify Hub 26.04 or later on target Macs and confirm support for the deployed macOS, UEM, and Hub versions. Publish separate self-service actions for adding and removing the configured tag to eligible, non-employee-owned devices.
 
+### Alternative (2026-12-01)
+
+Omnissa engineers suggested a sensor-based alternative that keeps API credentials off endpoints: a self-service script records a flag in a preference domain and triggers a sensor with `hubcli sensors --trigger`, and a Workspace ONE Intelligence workflow adds or removes the tag. See `2026-12-01 self_service flag sensor and Intelligence workflow.md` (example: enabling Platform SSO).
+
 ### Status (2026-11-30)
 
 Steps 2 and 3 are implemented; steps 1, 4, and 5 remain (tenant role, probing, on-device validation, pilot).
 
-- **Device script:** `ws1_scripts/device_tag_self_service.zsh` (version `2026-11-30 #1`, about 19 KB). Uses MDM v1 serial lookup, MDM v2 tag search, MDM v1 device tags `GET`, and the single-device MDM v1 `POST`/`DELETE` association endpoints (the v2 `BulkInput` and v1 `adddevices` alternatives are not used).
-- **Documentation:** `ws1_scripts/device_tag_self_service/device_tag_self_service.md` covers UEM setup, variables, role operations, publishing, security, the test plan, and the probe checklist.
-- **Tests:** `ws1_scripts/device_tag_self_service/tests/run_tests.zsh` runs 68 offline cases against fixtures in `tests/fixtures/`. The fixtures are **synthetic**, built from the tenant OpenAPI schemas; replace them with sanitized probe recordings.
-- **Launcher:** `ws1_scripts/device_tag_self_service/launcher.zsh` stores settings in a dedicated keychain, writes them through `security -i` on standard input, runs in dry-run mode by default with `--apply` and a typed confirmation, and can `--record` sanitized responses.
+- **Device script:** `ws1_scripts/device_tag_self_service_using_API/device_tag_self_service.zsh` (version `2026-11-30 #1`, about 19 KB). Uses MDM v1 serial lookup, MDM v2 tag search, MDM v1 device tags `GET`, and the single-device MDM v1 `POST`/`DELETE` association endpoints (the v2 `BulkInput` and v1 `adddevices` alternatives are not used).
+- **Documentation:** `ws1_scripts/device_tag_self_service_using_API/device_tag_self_service.md` covers UEM setup, variables, role operations, publishing, security, the test plan, and the probe checklist.
+- **Tests:** `ws1_scripts/device_tag_self_service_using_API/tests/run_tests.zsh` runs 68 offline cases against fixtures in `tests/fixtures/`. The fixtures are **synthetic**, built from the tenant OpenAPI schemas; replace them with sanitized probe recordings.
+- **Launcher:** `ws1_scripts/device_tag_self_service_using_API/launcher.zsh` stores settings in a dedicated keychain, writes them through `security -i` on standard input, runs in dry-run mode by default with `--apply` and a typed confirmation, and can `--record` sanitized responses.
 
 Verified from the tenant OpenAPI specifications (downloaded 2026-11-30):
 

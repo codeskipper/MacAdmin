@@ -1,10 +1,10 @@
 # Workspace ONE device tag self-service
 
-`ws1_scripts/device_tag_self_service.zsh` adds or removes one existing Workspace ONE UEM Device Tag on the Mac it runs on. Publish it as two Intelligent Hub self-service actions: one adds the tag, the other removes it. Plan and findings: [`dev-work/2026-11-26 Workspace ONE device tag self-service.md`](../../dev-work/2026-11-26%20Workspace%20ONE%20device%20tag%20self-service.md).
+`ws1_scripts/device_tag_self_service_using_API/device_tag_self_service.zsh` adds or removes one existing Workspace ONE UEM Device Tag on the Mac it runs on. Publish it as two Intelligent Hub self-service actions: one adds the tag, the other removes it. Plan and findings: [`dev-work/2026-11-26 Workspace ONE device tag self-service.md`](../../dev-work/2026-11-26%20Workspace%20ONE%20device%20tag%20self-service.md).
 
 | File | Purpose |
 | --- | --- |
-| `../device_tag_self_service.zsh` | Device script uploaded to UEM (self-contained, about 19 KB) |
+| `device_tag_self_service.zsh` | Device script uploaded to UEM (self-contained, about 19 KB) |
 | `launcher.zsh` | Probe and test launcher for a disposable, enrolled test Mac (keychain settings, dry run by default) |
 | `tests/run_tests.zsh` | Offline tests with fixture responses; no network or tenant needed |
 | `tests/fixtures/` | Fixture responses; **synthetic**, built from the tenant OpenAPI schemas until replaced by sanitized probe recordings |
@@ -59,7 +59,7 @@ UEM reports exit code `0` as **Executed** and any nonzero exit code as **Failed*
 
 ### 1. OAuth client and role
 
-1. Create a dedicated admin role containing only the API permissions needed for the operations below, and an OAuth client (**Groups & Settings > Configurations > OAuth Client Management**) assigned to that role at the narrowest organization group that contains the target devices and the tag.
+1. Create a dedicated admin role containing only the API permissions needed for the operations below (**Accounts > Administrators Admin Roles**), and an OAuth client (**Groups & Settings > Configurations > OAuth Client Management**) assigned to that role at the narrowest organization group that contains the target devices and the tag.
 2. Create a separate **test** OAuth client with the same role for probing, so probes also validate the role. Never reuse it in production.
 3. Note the token URL for your region (format `https://<region>.uemauth.workspaceone.com/connect/token`; take the exact URL from the console or Omnissa documentation).
 
@@ -123,8 +123,8 @@ To find the organization group UUID, read it from the device lookup response (`L
 ### Offline tests
 
 ```zsh
-zsh ws1_scripts/device_tag_self_service/tests/run_tests.zsh        # all tests
-zsh ws1_scripts/device_tag_self_service/tests/run_tests.zsh -v tag # verbose, names matching *tag*
+zsh ws1_scripts/device_tag_self_service_using_API/tests/run_tests.zsh        # all tests
+zsh ws1_scripts/device_tag_self_service_using_API/tests/run_tests.zsh -v tag # verbose, names matching *tag*
 ```
 
 The runner loads the script with `DEVICE_TAG_SELF_SERVICE_SOURCE_ONLY=1`, replaces the single HTTP function `http_request` with a stub, and replays fixture responses in a strict expected order. Any unexpected or missing request fails the test. Every case also checks:
@@ -155,7 +155,7 @@ The cases cover:
 Run on a **disposable test Mac enrolled** in the intended organization group, with the intended ownership type and smart groups, as the logged-in admin user. The script then identifies its own serial as in production; there is no option to target another device.
 
 ```zsh
-cd ws1_scripts/device_tag_self_service
+cd ws1_scripts/device_tag_self_service_using_API
 ./launcher.zsh --show                                         # stored settings, secret masked (length + SHA-256 prefix)
 ./launcher.zsh add "<test tag>"                               # dry run: token, device, tag search, association (read-only)
 ./launcher.zsh --record ~/ws1_probe/add add "<test tag>"      # dry run, saving sanitized responses

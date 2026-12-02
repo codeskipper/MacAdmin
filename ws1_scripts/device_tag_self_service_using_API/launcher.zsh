@@ -1,7 +1,7 @@
 #!/bin/zsh
 
 # script: launcher.zsh
-# purpose: probe and test launcher for ws1_scripts/device_tag_self_service.zsh on a disposable, enrolled test Mac.
+# purpose: probe and test launcher for ws1_scripts/device_tag_self_service_using_API/device_tag_self_service.zsh on a disposable, enrolled test Mac.
 #    Reads settings and the test OAuth client from a dedicated keychain (prompting for missing items), exports
 #    them under the same names as the UEM script variables, and runs the device script. Dry run (read-only) by
 #    default; --apply makes the change after confirmation. --record saves sanitized responses for test fixtures.
@@ -19,7 +19,7 @@ SCRIPT="device_tag_self_service_launcher"
 
 LAUNCHER=${0:a}
 HERE=${LAUNCHER:h}
-DEVICE_SCRIPT=${HERE:h}/device_tag_self_service.zsh
+DEVICE_SCRIPT=${HERE}/device_tag_self_service.zsh
 KEYCHAIN="$HOME/Library/Keychains/ws1_device_tag_test.keychain-db"
 SERVICE="ws1_device_tag_self_service_test"
 SETTINGS=(WS1_API_URL WS1_OAUTH_TOKEN_URL WS1_OAUTH_CLIENT_ID WS1_OAUTH_CLIENT_SECRET WS1_OG_UUID)
