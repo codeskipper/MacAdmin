@@ -1,8 +1,8 @@
 #!/usr/bin/env zsh
 
-# script: self_service-psso.zsh
+# sensor: self_service-psso.zsh
 # purpose: sensor reporting the self-service request flag enable_psso from the self_service preference domain,
-#    set by self_service-enable-psso.zsh and self_service-disable-psso.zsh in this folder. A Workspace ONE
+#    set by self_service-enable-psso.zsh and self_service-disable-psso.zsh in ../ws1_scripts/. A Workspace ONE
 #    Intelligence workflow adds or removes the Platform SSO device tag based on this value.
 # requires: none in code (reads a preference domain); written for Workspace ONE UEM sensors, triggered on demand
 #    by the request scripts through Workspace ONE Intelligent Hub (hubcli sensors --trigger).

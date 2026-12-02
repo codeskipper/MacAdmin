@@ -1,13 +1,13 @@
 #!/usr/bin/env zsh
 
-# script: self_service-disable-psso.zsh
+# script: self_service-enable-psso.zsh
 # purpose: Workspace ONE Intelligent Hub self-service request: record the user's request as a flag in a preference
 #    domain and immediately report it to UEM through the matching sensor. A Workspace ONE Intelligence workflow
-#    acts on the reported sensor value server-side (here: remove the device tag that scopes Platform SSO).
+#    acts on the reported sensor value server-side (here: add the device tag that scopes Platform SSO).
 #    Generic pattern; a new use case only changes the hardcoded settings below.
 # requires: Workspace ONE Intelligent Hub (hubcli); macOS with /bin/zsh, /usr/bin/defaults and /usr/bin/jq.
 # execution context: System (root). The flag lives in root's preference domain, which the sensor reads as root.
-# related: self_service-psso.zsh (sensor) and self_service-enable-psso.zsh (reverse request), in this folder
+# related: ../ws1_sensors/self_service-psso.zsh (sensor) and self_service-disable-psso.zsh (reverse request, this folder)
 # plan: dev-work/2026-12-01 self_service flag sensor and Intelligence workflow.md
 #
 # Exit codes: 0 flag recorded and reported to UEM; 1 precondition (not root, tool missing);
@@ -17,16 +17,16 @@
 
 # HARDCODED VALUES ARE SET HERE
 VERSION="2026-12-02 #1"
-SCRIPT="self_service-disable-psso"
+SCRIPT="self_service-enable-psso"
 
 PREF_DOMAIN="com.example.self_service"  # placeholder: set the organization's reverse-DNS prefix before deployment
 FLAG="enable_psso"
-FLAG_VALUE="false"                      # true | false
+FLAG_VALUE="true"                       # true | false
 SENSOR="self_service_psso"              # UEM sensor name, must match exactly
 
 NOTIFY=1                                # 1 = tell the user through a Hub notification
 NOTIFY_TITLE="Platform SSO"
-NOTIFY_INFO="Your request was registered. It can take a while before Platform SSO is removed from this Mac."
+NOTIFY_INFO="Your request was registered. It can take a while before Platform SSO is set up on this Mac."
 
 HUBCLI="/usr/local/bin/hubcli"
 DEFAULTS="/usr/bin/defaults"

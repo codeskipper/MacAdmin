@@ -8,9 +8,9 @@ First use case: enabling Platform SSO (PSSO). Plan and open questions: `dev-work
 
 | Component | File or object | Notes |
 | --- | --- | --- |
-| Request script | `dev-work/device_tag_self_service_using_workflow/self_service-enable-psso.zsh` | Sets `enable_psso` to `true` |
-| Reverse request script | `dev-work/device_tag_self_service_using_workflow/self_service-disable-psso.zsh` | Same code, sets `enable_psso` to `false` |
-| Sensor | `dev-work/device_tag_self_service_using_workflow/self_service-psso.zsh` | UEM sensor name `self_service_psso` |
+| Request script | `dev-work/device_tag_self_service_using_workflow/ws1_scripts/self_service-enable-psso.zsh` | Sets `enable_psso` to `true` |
+| Reverse request script | `dev-work/device_tag_self_service_using_workflow/ws1_scripts/self_service-disable-psso.zsh` | Same code, sets `enable_psso` to `false` |
+| Sensor | `dev-work/device_tag_self_service_using_workflow/ws1_sensors/self_service-psso.zsh` | UEM sensor name `self_service_psso` |
 | Preference domain | `com.example.self_service` (placeholder) | Root's preferences, addressed by name with `/usr/bin/defaults` |
 | Device tag | `macOS_self_service-psso` | Scopes the PSSO configuration |
 | Intelligence workflows | `self_service-psso-add-tag`, `self_service-psso-remove-tag` | Configured in Intelligence |
@@ -58,7 +58,7 @@ Workflows act only on `True` and `False`. The sensor logs to `/tmp/self_service-
 
 - **Sensor:**
   - Name `self_service_psso`; the name must match `SENSOR` in the request scripts.
-  - Language Zsh, execution context System, return type String; paste `dev-work/device_tag_self_service_using_workflow/self_service-psso.zsh`.
+  - Language Zsh, execution context System, return type String; paste `dev-work/device_tag_self_service_using_workflow/ws1_sensors/self_service-psso.zsh`.
   - Assign it to the eligible smart group, with a Schedule or Event trigger as a fallback.
 - **Scripts:** one script per request file, with language Zsh and execution context System.
   - Configure the App Catalog customization.
@@ -88,11 +88,11 @@ On a test Mac, as root, after the sensor is assigned in UEM:
 
 ```zsh
 sudo /usr/local/bin/hubcli sensors --trigger self_service_psso; echo "exit $?"   # before any request: Unset
-sudo /bin/zsh dev-work/device_tag_self_service_using_workflow/self_service-enable-psso.zsh; echo "exit $?"            # expect exit 0
+sudo /bin/zsh dev-work/device_tag_self_service_using_workflow/ws1_scripts/self_service-enable-psso.zsh; echo "exit $?"            # expect exit 0
 sudo /usr/local/bin/hubcli sensors --list --json | /usr/bin/jq '.[] | select(.name == "self_service_psso")'
 /usr/bin/defaults read com.example.self_service                                   # as the user: domain not found
-sudo /bin/zsh dev-work/device_tag_self_service_using_workflow/self_service-disable-psso.zsh; echo "exit $?"           # expect exit 0, sensor False
+sudo /bin/zsh dev-work/device_tag_self_service_using_workflow/ws1_scripts/self_service-disable-psso.zsh; echo "exit $?"           # expect exit 0, sensor False
 sudo /usr/bin/defaults delete com.example.self_service                            # cleanup
 ```
 
-Before the sensor is assigned, the request scripts write the flag and then fail with exit `3` at the trigger. Record the exact `hubcli` message and exit code for an unknown sensor in the plan.
+Before the sensor exists in UEM, `hubcli` prints "Couldn't find the sensor locally, fetching from UEM..." and "Error: 7502 - Could not find Sensor with name or identifier = self_service_psso" and exits `1` (test Mac, 2026-12-02). The request scripts then have already written the flag, log the error, and exit `3`.

@@ -2,7 +2,7 @@
 
 # script: run_tests.zsh
 # purpose: offline tests for the self_service request scripts self_service-enable-psso.zsh and
-#    self_service-disable-psso.zsh and their sensor self_service-psso.zsh, all in dev-work/device_tag_self_service_using_workflow/.
+#    self_service-disable-psso.zsh (in ../ws1_scripts/) and their sensor self_service-psso.zsh (in ../ws1_sensors/).
 #    The scripts are sourced without running main; hubcli is replaced by a stub whose "sensors --trigger" runs the
 #    real sensor, and "sensors --list --json" reports its last result. Preferences are written with the real
 #    /usr/bin/defaults to a throwaway domain in the current user's preferences, deleted afterwards.
@@ -11,9 +11,9 @@
 
 HERE=${0:a:h}
 DIR=${HERE:h}
-ENABLE_FILE=$DIR/self_service-enable-psso.zsh
-DISABLE_FILE=$DIR/self_service-disable-psso.zsh
-SENSOR_FILE=$DIR/self_service-psso.zsh
+ENABLE_FILE=$DIR/ws1_scripts/self_service-enable-psso.zsh
+DISABLE_FILE=$DIR/ws1_scripts/self_service-disable-psso.zsh
+SENSOR_FILE=$DIR/ws1_sensors/self_service-psso.zsh
 JQ=/usr/bin/jq
 DEFAULTS=/usr/bin/defaults
 
@@ -58,7 +58,8 @@ function run_sensor() {
 
 # hubcli stub. Behavior is controlled by globals:
 #   HUB_LIST      normal | absent (sensor never listed) | absent_before | duplicate | malformed | not_root
-#   HUB_TRIGGER   normal | rc (exit 1) | message (exit 0 without success message) | no_run (succeeds, sensor not run)
+#   HUB_TRIGGER   normal | rc (exit 1) | unassigned (exit 1, output observed 2026-12-02) |
+#                 message (exit 0 without success message) | no_run (succeeds, sensor not run)
 #   HUB_STALE     1 = trigger does not change lastExecutedTime
 #   HUB_NOTIFY_RC exit code of notify
 function stub_hub() {
@@ -68,6 +69,10 @@ function stub_hub() {
             [[ "$3" == "self_service_psso" ]] || { print -r -- "Sensor not found"; return 1 }
             case ${HUB_TRIGGER:-normal} in
                 rc)      print -r -- "Failed to execute the Sensor."; return 1 ;;
+                unassigned)
+                    print -r -- "Couldn't find the sensor locally, fetching from UEM..."
+                    print -r -- "Error: 7502 - Could not find Sensor with name or identifier = $3"
+                    return 1 ;;
                 message) print -r -- "Something unexpected"; return 0 ;;
             esac
             if [[ ${HUB_TRIGGER:-normal} != no_run ]]; then
@@ -327,6 +332,13 @@ fi
 if begin "trigger: nonzero exit"; then
     run_expect "$ENABLE_FILE" 3 'trigger failed \(exit 1\): Failed to execute the Sensor\.' HUB_TRIGGER=rc
     expect_pref enable_psso 1
+    expect_no_hub '^notify'
+    finish
+fi
+
+if begin "trigger: sensor not assigned in UEM (hubcli error 7502)"; then
+    run_expect "$DISABLE_FILE" 3 'trigger failed \(exit 1\): Couldn.t find the sensor locally, fetching from UEM\.\.\. Error: 7502 - Could not find Sensor with name or identifier = self_service_psso' HUB_TRIGGER=unassigned
+    expect_pref enable_psso 0
     expect_no_hub '^notify'
     finish
 fi

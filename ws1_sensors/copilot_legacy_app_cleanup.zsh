@@ -1,6 +1,6 @@
 #!/usr/bin/env zsh
 
-# script: copilot_legacy_app_cleanup.zsh
+# sensor: copilot_legacy_app_cleanup.zsh
 # purpose: sensor to clear the way for the new Microsoft 365 Copilot app (pkg install, bundle ID com.microsoft.m365copilot)
 #    by removing the legacy App Store "Copilot" app (bundle ID com.microsoft.copilot-mac) that lives at the
 #    same path /Applications/Copilot.app, and report what was found/done.

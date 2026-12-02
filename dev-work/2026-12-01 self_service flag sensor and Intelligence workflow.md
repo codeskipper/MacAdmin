@@ -10,9 +10,9 @@ All components start with `self_service`, followed by the action and the use cas
 
 | Component | Generic pattern | PSSO example |
 | --- | --- | --- |
-| Request script (Hub catalog item) | `dev-work/device_tag_self_service_using_workflow/self_service-<action>-<use_case>.zsh` | `self_service-enable-psso.zsh` |
-| Reverse request script (optional) | `dev-work/device_tag_self_service_using_workflow/self_service-<reverse action>-<use_case>.zsh` | `self_service-disable-psso.zsh` |
-| Sensor | `dev-work/device_tag_self_service_using_workflow/self_service-<use_case>.zsh` | `self_service-psso.zsh` (UEM sensor name `self_service_psso` if hyphens are not allowed) |
+| Request script (Hub catalog item) | `dev-work/device_tag_self_service_using_workflow/ws1_scripts/self_service-<action>-<use_case>.zsh` | `self_service-enable-psso.zsh` |
+| Reverse request script (optional) | `dev-work/device_tag_self_service_using_workflow/ws1_scripts/self_service-<reverse action>-<use_case>.zsh` | `self_service-disable-psso.zsh` |
+| Sensor | `dev-work/device_tag_self_service_using_workflow/ws1_sensors/self_service-<use_case>.zsh` | `self_service-psso.zsh` (UEM sensor name `self_service_psso` if hyphens are not allowed) |
 | Preference domain | `<org reverse DNS>.self_service` | `com.example.self_service` (organization prefix to be decided) |
 | Flag key | `<action>_<use_case>` | `enable_psso` |
 | Device tag | `macOS_self_service-<use_case>` | `macOS_self_service-psso` |
@@ -29,13 +29,15 @@ All components start with `self_service`, followed by the action and the use cas
 
 Steps 1 and 2 are implemented and tested offline; steps 3 and 4 remain (UEM sensor and scripts, Intelligence workflows, test Mac).
 
-- **Scripts:** `dev-work/device_tag_self_service_using_workflow/self_service-enable-psso.zsh` and `self_service-disable-psso.zsh` (version `2026-12-02 #1`), identical except for name, `FLAG_VALUE`, and wording. Exit codes: `0` recorded and reported, `1` precondition, `2` preference, `3` trigger, `4` sensor result not confirmed.
-- **Sensor:** `dev-work/device_tag_self_service_using_workflow/self_service-psso.zsh`, UEM name `self_service_psso`; outputs `True`, `False`, `Unset`, or `Invalid` (key present but not a Boolean, checked with `defaults read-type`).
+- **Scripts:** `dev-work/device_tag_self_service_using_workflow/ws1_scripts/self_service-enable-psso.zsh` and `self_service-disable-psso.zsh` (version `2026-12-02 #1`), identical except for name, `FLAG_VALUE`, and wording. Exit codes: `0` recorded and reported, `1` precondition, `2` preference, `3` trigger, `4` sensor result not confirmed.
+- **Sensor:** `dev-work/device_tag_self_service_using_workflow/ws1_sensors/self_service-psso.zsh`, UEM name `self_service_psso`; outputs `True`, `False`, `Unset`, or `Invalid` (key present but not a Boolean, checked with `defaults read-type`).
+- **Layout:** the request scripts are in `ws1_scripts/` and the sensor in `ws1_sensors/` inside the approach folder, mirroring the repository root. If this approach is chosen, move them with `git mv` to the root `ws1_scripts/` and `ws1_sensors/`.
 - **Preference domain:** placeholder `com.example.self_service`; set the organization prefix in all three files before deployment.
 - **Documentation:** `dev-work/device_tag_self_service_using_workflow/self_service.md` (UEM configuration, adding a use case, test steps).
-- **Tests:** `dev-work/device_tag_self_service_using_workflow/tests/run_tests.zsh`, 31 offline cases using real `/usr/bin/defaults` on a throwaway user domain and a `hubcli` stub whose trigger runs the real sensor. Four deliberate code mutations were each detected.
+- **Tests:** `dev-work/device_tag_self_service_using_workflow/tests/run_tests.zsh`, 32 offline cases using real `/usr/bin/defaults` on a throwaway user domain and a `hubcli` stub whose trigger runs the real sensor. Four deliberate code mutations were each detected.
 - **Verified locally (non-root):** the request script refuses to run without root (exit `1`) and writes nothing; the sensor prints `Unset`; `defaults write -bool`/`-date` and `read-type` work by domain name; a missing key makes `defaults read` exit `1`; a standard user cannot list `/var/root/Library/Preferences`.
-- **Not yet run as root:** the on-device steps in `self_service.md`, including the `hubcli` response for a sensor that is not assigned.
+- **On a test Mac (2026-12-02):** before the sensor existed in UEM, `--trigger self_service_psso` failed with error `7502` and exit `1` (see Verified facts).
+- **Not yet run as root:** the remaining on-device steps in `self_service.md`, after the sensor is created and assigned in UEM.
 
 ## Flow
 
@@ -59,7 +61,7 @@ Persist flags and metadata with the macOS preferences system (CFPreferences) thr
   - `enable_psso_script_version` (String): `VERSION` of the request script.
 - Access the domain only through two small functions (`pref_write` and `pref_read`) in the script and sensor. They call `/usr/bin/defaults write|read <domain> <key>`, which keeps the domain name and tool invocation in one place. Going through the preferences system also keeps the `cfprefsd` cache consistent, which direct file edits do not.
 
-### Request script (`dev-work/device_tag_self_service_using_workflow/self_service-enable-psso.zsh`)
+### Request script (`dev-work/device_tag_self_service_using_workflow/ws1_scripts/self_service-enable-psso.zsh`)
 
 - Header: `# requires: Workspace ONE Intelligent Hub (hubcli)`. Structure, `VERSION`, `SCRIPT`, and `log()` follow `ws1_sensors/copilot_legacy_app_cleanup.zsh`.
 - Hardcoded settings at the top: preference domain, flag key (`enable_psso`), value (`true`), and sensor name. The optional `self_service-disable-psso.zsh` is the same code with value `false`, so a new use case only changes these settings.
@@ -82,7 +84,7 @@ result=$(/usr/local/bin/hubcli sensors --list --json | /usr/bin/jq -er --arg n "
 [[ $result == $EXPECTED_SENSOR_VALUE ]] || { log "sensor reports '$result'"; exit 1; }
 ```
 
-### Sensor (`dev-work/device_tag_self_service_using_workflow/self_service-psso.zsh`)
+### Sensor (`dev-work/device_tag_self_service_using_workflow/ws1_sensors/self_service-psso.zsh`)
 
 - Zsh, runs as root (System context), value type String; always exits `0`. Running as root is required to read root's preference domain.
 - Prints `True` or `False` from the `enable_psso` key, or `Unset` when the key is missing. The third state stops workflows from acting on Macs that never made a request.
@@ -123,7 +125,8 @@ exit 0
   - `--trigger` "Triggers the provided sensor and reports the result to UEM".
   - `--list` with `--json` lists sensor values.
 - The administrator successfully ran `sudo hubcli sensors --trigger <sensor_name>` (2026-12-01). A System-context UEM script runs as root, so `sudo` is not needed there.
-- Triggering reports to UEM immediately: `sudo /usr/local/bin/hubcli sensors --trigger battery_charge_limit` printed "Successfully executed the Sensor and reported the result to UEM." (administrator's Mac, 2026-12-02). The exit status on success and failure was not recorded; check it together with the message.
+- Triggering reports to UEM immediately: `sudo /usr/local/bin/hubcli sensors --trigger battery_charge_limit` printed "Successfully executed the Sensor and reported the result to UEM." (administrator's Mac, 2026-12-02). The exit status on success was not recorded; check it together with the message.
+- Unknown or unassigned sensor (test Mac, 2026-12-02): `sudo /usr/local/bin/hubcli sensors --trigger self_service_psso` before the sensor existed in UEM printed "Couldn't find the sensor locally, fetching from UEM..." and "Error: 7502 - Could not find Sensor with name or identifier = self_service_psso", and exited `1`. Hub looks up a sensor that is not known locally in UEM, so a sensor need not be synced to the Mac before the first trigger (to confirm once it is assigned). The request scripts treat this as a trigger failure (exit `3`); an offline test uses this exact output.
 - `hubcli sensors --list --json` (Hub 26.08.0, admin Mac, 2026-12-02):
   - Must run as root; otherwise it prints "Error : This command must be run as root" and exits `1`.
   - Returns a JSON array of objects with `name`, `description`, `lastExecutedTime` (local time without time zone, for example `Wed, 2 Dec 2026, 09:43:36`), and `resultValue` (String).
@@ -134,7 +137,8 @@ exit 0
 
 - **Sensor reporting:**
   - Delay from the immediate UEM report until the value appears in Intelligence, and from there until the workflow runs.
-  - Exit status of `--trigger` on success and on failure (for example an unknown sensor name or no network).
+  - Exit status of `--trigger` on success and on other failures (for example no network). An unknown sensor exits `1` (verified).
+  - Whether `--trigger` runs a sensor that is assigned in UEM but not yet synced to the Mac, given that Hub fetches unknown sensors from UEM.
   - Whether `--trigger` works for a sensor whose UEM trigger type is Schedule or Event only.
   - Whether `--trigger` from a System-context script behaves like the tested interactive `sudo` run.
 - **UEM names:**
