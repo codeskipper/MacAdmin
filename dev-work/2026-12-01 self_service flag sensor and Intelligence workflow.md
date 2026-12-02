@@ -36,8 +36,14 @@ Steps 1 and 2 are implemented and tested offline; steps 3 and 4 remain (UEM sens
 - **Documentation:** `dev-work/device_tag_self_service_using_workflow/self_service.md` (UEM configuration, adding a use case, test steps).
 - **Tests:** `dev-work/device_tag_self_service_using_workflow/tests/run_tests.zsh`, 32 offline cases using real `/usr/bin/defaults` on a throwaway user domain and a `hubcli` stub whose trigger runs the real sensor. Four deliberate code mutations were each detected.
 - **Verified locally (non-root):** the request script refuses to run without root (exit `1`) and writes nothing; the sensor prints `Unset`; `defaults write -bool`/`-date` and `read-type` work by domain name; a missing key makes `defaults read` exit `1`; a standard user cannot list `/var/root/Library/Preferences`.
-- **On a test Mac (2026-12-02):** before the sensor existed in UEM, `--trigger self_service_psso` failed with error `7502` and exit `1` (see Verified facts).
-- **Not yet run as root:** the remaining on-device steps in `self_service.md`, after the sensor is created and assigned in UEM.
+- **On a test Mac (2026-12-02):** before the sensor existed in UEM, `--trigger self_service_psso` failed with error `7502` and exit `1`. After the sensor was created and assigned, the same command printed "Successfully executed the Sensor and reported the result to UEM." and exited `0` (see Verified facts). `hubcli sensors --list --json` then showed `resultValue` `Unset` with `lastExecutedTime` "Wed, 2 Dec 2026, 20:00:33", as expected before any request. The listed `description` contained the sensor's `purpose:` header lines including their `#    ` continuation prefixes; whether UEM copied it from the script or it was pasted is not known.
+- **Enable request on the test Mac (2026-12-02):** `sudo /bin/zsh .../ws1_scripts/self_service-enable-psso.zsh` logged the request, "Recorded enable_psso=true in com.example.self_service", "Sensor self_service_psso triggered and reported to UEM", and "Sensor self_service_psso reports True (run Wed, 2 Dec 2026, 20:07:25)", and exited `0`. The Hub notification appeared.
+  - `sudo defaults read com.example.self_service` showed `enable_psso = 1`, `enable_psso_changed = "2026-12-02 19:07:25 +0000"` (UTC), `enable_psso_requested_by` (the console user), and `enable_psso_script_version = "2026-12-02 #1"`.
+  - Without `sudo`, listing `/var/root/Library/Preferences/` failed with "Permission denied" (exit `1`), so a standard user cannot read root's preferences.
+  - The UEM console showed `self_service_psso` as `True` for the test Mac.
+- **Disable request on the test Mac (2026-12-02):** `sudo /bin/zsh .../ws1_scripts/self_service-disable-psso.zsh` logged "Recorded enable_psso=false in com.example.self_service" and "Sensor self_service_psso reports False (run Wed, 2 Dec 2026, 20:11:42)", and exited `0`. Its Hub notification showed the "removed" text, distinct from the enable notification's "set up" text. A manual `hubcli notify` with the same title "Platform SSO" and new text showed the new text, so Hub does not reuse notifications by title.
+  - The UEM console showed `self_service_psso` as `False` for the test Mac as soon as the page was reloaded, so the device-to-UEM part of the delay is negligible.
+- **Not yet run:** running both scripts from Hub as catalog items (System context); the Intelligence workflows.
 
 ## Flow
 
@@ -125,7 +131,7 @@ exit 0
   - `--trigger` "Triggers the provided sensor and reports the result to UEM".
   - `--list` with `--json` lists sensor values.
 - The administrator successfully ran `sudo hubcli sensors --trigger <sensor_name>` (2026-12-01). A System-context UEM script runs as root, so `sudo` is not needed there.
-- Triggering reports to UEM immediately: `sudo /usr/local/bin/hubcli sensors --trigger battery_charge_limit` printed "Successfully executed the Sensor and reported the result to UEM." (administrator's Mac, 2026-12-02). The exit status on success was not recorded; check it together with the message.
+- Triggering reports to UEM immediately: `sudo /usr/local/bin/hubcli sensors --trigger battery_charge_limit` printed "Successfully executed the Sensor and reported the result to UEM." (administrator's Mac, 2026-12-02). On the test Mac, after `self_service_psso` was created and assigned in UEM, `sudo /usr/local/bin/hubcli sensors --trigger self_service_psso` printed the same message and exited `0` (2026-12-02). The request scripts require both.
 - Unknown or unassigned sensor (test Mac, 2026-12-02): `sudo /usr/local/bin/hubcli sensors --trigger self_service_psso` before the sensor existed in UEM printed "Couldn't find the sensor locally, fetching from UEM..." and "Error: 7502 - Could not find Sensor with name or identifier = self_service_psso", and exited `1`. Hub looks up a sensor that is not known locally in UEM, so a sensor need not be synced to the Mac before the first trigger (to confirm once it is assigned). The request scripts treat this as a trigger failure (exit `3`); an offline test uses this exact output.
 - `hubcli sensors --list --json` (Hub 26.08.0, admin Mac, 2026-12-02):
   - Must run as root; otherwise it prints "Error : This command must be run as root" and exits `1`.
@@ -137,7 +143,7 @@ exit 0
 
 - **Sensor reporting:**
   - Delay from the immediate UEM report until the value appears in Intelligence, and from there until the workflow runs.
-  - Exit status of `--trigger` on success and on other failures (for example no network). An unknown sensor exits `1` (verified).
+  - Exit status of `--trigger` on other failures (for example no network). Success exits `0` and an unknown sensor exits `1` (both verified).
   - Whether `--trigger` runs a sensor that is assigned in UEM but not yet synced to the Mac, given that Hub fetches unknown sensors from UEM.
   - Whether `--trigger` works for a sensor whose UEM trigger type is Schedule or Event only.
   - Whether `--trigger` from a System-context script behaves like the tested interactive `sudo` run.
