@@ -6,13 +6,13 @@ A generic pattern for self-service requests on managed Macs: a Hub catalog scrip
 
 ## Naming
 
-All components start with `self_service`, followed by the action and the use case, so further use cases can follow the same pattern. The device tag is additionally prefixed with `macOS_` to match the client's tag naming convention. Repository files use hyphens after the `self_service` prefix; UEM object names may need underscores (see Unverified).
+All components start with `self_service`, followed by the action and the use case, so further use cases can follow the same pattern. The device tag is additionally prefixed with `macOS_` to match the client's tag naming convention. Repository files use hyphens after the `self_service` prefix; UEM sensor names must use underscores instead, because UEM rejects hyphens in sensor names (verified 2026-12-02); other UEM object names may follow the repository names unless they turn out to have the same restriction.
 
 | Component | Generic pattern | PSSO example |
 | --- | --- | --- |
 | Request script (Hub catalog item) | `dev-work/device_tag_self_service_using_workflow/ws1_scripts/self_service-<action>-<use_case>.zsh` | `self_service-enable-psso.zsh` |
 | Reverse request script (optional) | `dev-work/device_tag_self_service_using_workflow/ws1_scripts/self_service-<reverse action>-<use_case>.zsh` | `self_service-disable-psso.zsh` |
-| Sensor | `dev-work/device_tag_self_service_using_workflow/ws1_sensors/self_service-<use_case>.zsh` | `self_service-psso.zsh` (UEM sensor name `self_service_psso` if hyphens are not allowed) |
+| Sensor | `dev-work/device_tag_self_service_using_workflow/ws1_sensors/self_service-<use_case>.zsh` | `self_service-psso.zsh` (UEM sensor name `self_service_<use_case>`, for example `self_service_psso`, because UEM sensor names cannot contain hyphens) |
 | Preference domain | `<org reverse DNS>.self_service` | `com.example.self_service` (organization prefix to be decided) |
 | Flag key | `<action>_<use_case>` | `enable_psso` |
 | Device tag | `macOS_self_service-<use_case>` | `macOS_self_service-psso` |
@@ -136,7 +136,7 @@ exit 0
 - `hubcli sensors --list --json` (Hub 26.08.0, admin Mac, 2026-12-02):
   - Must run as root; otherwise it prints "Error : This command must be run as root" and exits `1`.
   - Returns a JSON array of objects with `name`, `description`, `lastExecutedTime` (local time without time zone, for example `Wed, 2 Dec 2026, 09:43:36`), and `resultValue` (String).
-  - Lists the sensors assigned to the Mac. All 21 sensor names on the admin Mac use lowercase letters, digits, and underscores; this does not prove hyphens are rejected.
+  - Lists the sensors assigned to the Mac. All 21 sensor names on the admin Mac use lowercase letters, digits, and underscores; UEM's sensor form rejects a hyphen in the name and accepts underscores (administrator, 2026-12-02).
   - Tested filter for one sensor: `jq -er --arg n <sensor> '[.[] | select(.name == $n)] | if length == 1 then .[0].resultValue else error("sensor not found once") end'`.
 
 ## Unverified, to confirm on a test Mac and tenant
@@ -148,7 +148,7 @@ exit 0
   - Whether `--trigger` works for a sensor whose UEM trigger type is Schedule or Event only.
   - Whether `--trigger` from a System-context script behaves like the tested interactive `sudo` run.
 - **UEM names:**
-  - UEM sensor naming restrictions: whether hyphens are allowed, or only lowercase letters, digits, and underscores.
+  - Other UEM sensor naming restrictions (uppercase, digits, length). Hyphens are rejected and underscores accepted (verified).
   - Allowed characters in device tag names.
 - **Intelligence:**
   - Whether the Intelligence licence includes Workflows and the UEM connector actions **Add Tag to Device** and **Remove Tag from Device**.

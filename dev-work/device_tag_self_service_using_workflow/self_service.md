@@ -57,7 +57,7 @@ Workflows act only on `True` and `False`. The sensor logs to `/tmp/self_service-
 ## UEM configuration
 
 - **Sensor:**
-  - Name `self_service_psso`; the name must match `SENSOR` in the request scripts.
+  - Name `self_service_psso`; the name must match `SENSOR` in the request scripts. UEM does not accept hyphens in sensor names, so use underscores.
   - Language Zsh, execution context System, return type String; paste `dev-work/device_tag_self_service_using_workflow/ws1_sensors/self_service-psso.zsh`.
   - Assign it to the eligible smart group, with a Schedule or Event trigger as a fallback.
 - **Scripts:** one script per request file, with language Zsh and execution context System.
