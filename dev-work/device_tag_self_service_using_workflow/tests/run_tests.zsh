@@ -2,7 +2,7 @@
 
 # script: run_tests.zsh
 # purpose: offline tests for the self_service request scripts self_service-enable-psso.zsh and
-#    self_service-disable-psso.zsh and their sensor self_service-psso.zsh, all in ws1_scripts/device_tag_self_service_using_workflow/.
+#    self_service-disable-psso.zsh and their sensor self_service-psso.zsh, all in dev-work/device_tag_self_service_using_workflow/.
 #    The scripts are sourced without running main; hubcli is replaced by a stub whose "sensors --trigger" runs the
 #    real sensor, and "sensors --list --json" reports its last result. Preferences are written with the real
 #    /usr/bin/defaults to a throwaway domain in the current user's preferences, deleted afterwards.

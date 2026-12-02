@@ -6,23 +6,23 @@ Guidance for coding agents working in this repository of macOS admin scripts and
 
 - `scripts/` – MDM-agnostic scripts run as root by an MDM, a launch daemon, or a self-service catalog; `scripts/experimental/` for unfinished work.
 - `sensors/` – MDM-agnostic inventory scripts whose standard output is the reported value: WS1 sensors, usable as Jamf Pro extension attributes or similar in other tools with output adapted (for example Jamf's `<result>…</result>` wrapper).
-- `ws1_scripts/` and `ws1_sensors/` – Scripts and sensors that depend on, or are written for, Workspace ONE UEM or Intelligent Hub. New WS1-specific scripts belong in `ws1_scripts/`; supporting files (documentation, launchers, tests) go in a subfolder named after the script or approach. A multi-part solution may keep all its components in that folder, such as `ws1_scripts/device_tag_self_service_using_API/` and `ws1_scripts/device_tag_self_service_using_workflow/` (which also holds its sensor).
-- `dev-work/` – Dated plans and prompts (`YYYY-MM-DD <topic>.md`). Keep plans current when findings change, and separate verified facts from unverified reports.
+- `ws1_scripts/` and `ws1_sensors/` – Scripts and sensors that depend on, or are written for, Workspace ONE UEM or Intelligent Hub. New WS1-specific scripts belong in `ws1_scripts/`; supporting files (documentation, launchers, tests) go in a subfolder named after the script or approach. A multi-part solution may keep all its components, including its sensor, in that folder.
+- `dev-work/` – Dated plans and prompts (`YYYY-MM-DD <topic>.md`). Keep plans current when findings change, and separate verified facts from unverified reports. Work-in-progress solutions live here in their own folders, such as `dev-work/device_tag_self_service_using_API/` and `dev-work/device_tag_self_service_using_workflow/`, until they are ready to move to `ws1_scripts/` (or `scripts/`).
 - Use feature branches (for example `feature/<topic>`) and descriptive commit messages.
 
 ## MDM dependency
 
 Classification based on what the code actually calls, as of 2026-11-29. Mentions of WS1 or Intelligent Hub only as an example launcher do not make a script WS1-specific.
 
-**WS1-specific** (requires Workspace ONE UEM or Intelligent Hub; kept in `ws1_scripts/`):
+**WS1-specific** (requires Workspace ONE UEM or Intelligent Hub; kept in `ws1_scripts/`, or in `dev-work/` while work in progress):
 
 | File | Dependency |
 | --- | --- |
 | `ws1_scripts/managed_device_registration_leave.zsh` | Hub's bundled `AadRegistrationTool` and `/usr/local/bin/hubcli notify` |
 | `ws1_scripts/managed_device_registration_status.zsh` | Hub's bundled `AadRegistrationTool` and `hubcli notify` |
 | `ws1_scripts/managed_device_registration_notifier.zsh` | Hub feature-flag plist under `/Library/Application Support/AirWatch/Data/`, `AadRegistrationTool`, and `hubcli notify` |
-| `ws1_scripts/device_tag_self_service_using_API/device_tag_self_service.zsh` | UEM REST API (OAuth client credentials) and Intelligent Hub 26.04+ script variables; launcher, tests, and documentation in the same folder |
-| `ws1_scripts/device_tag_self_service_using_workflow/self_service-enable-psso.zsh`, `self_service-disable-psso.zsh`, `self_service-psso.zsh` | Request scripts use `hubcli sensors --trigger`/`--list --json` and `hubcli notify` to record a request flag in a preference domain and report it through the `self_service-psso.zsh` sensor (code only reads the preference domain), whose value an Intelligence workflow acts on; tests and documentation in the same folder |
+| `dev-work/device_tag_self_service_using_API/device_tag_self_service.zsh` | UEM REST API (OAuth client credentials) and Intelligent Hub 26.04+ script variables; launcher, tests, and documentation in the same folder |
+| `dev-work/device_tag_self_service_using_workflow/self_service-enable-psso.zsh`, `self_service-disable-psso.zsh`, `self_service-psso.zsh` | Request scripts use `hubcli sensors --trigger`/`--list --json` and `hubcli notify` to record a request flag in a preference domain and report it through the `self_service-psso.zsh` sensor (code only reads the preference domain), whose value an Intelligence workflow acts on; tests and documentation in the same folder |
 | `ws1_scripts/dummy.zsh` | No dependency in code, but its purpose is WS1-specific: an uninstall script that prevents removal of WS1 macOS native apps when they go out of scope |
 
 **WS1-oriented, agnostic code** (kept in `ws1_sensors/` because they are written for WS1; their `# requires:` lines state that the code itself is agnostic):

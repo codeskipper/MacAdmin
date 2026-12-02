@@ -1,6 +1,6 @@
 # self_service flag sensor and Intelligence workflow
 
-A generic pattern for self-service requests on managed Macs: a Hub catalog script records the user's request as a flag in a preference domain and immediately triggers a sensor; the sensor reports the flag to Workspace ONE UEM; a Workspace ONE Intelligence workflow acts on the reported value server-side, for example by adding or removing a device tag. Suggested by Omnissa engineers as an alternative to `ws1_scripts/device_tag_self_service_using_API/device_tag_self_service.zsh` (see `2026-11-26 Workspace ONE device tag self-service.md`); no API credentials are delivered to endpoints.
+A generic pattern for self-service requests on managed Macs: a Hub catalog script records the user's request as a flag in a preference domain and immediately triggers a sensor; the sensor reports the flag to Workspace ONE UEM; a Workspace ONE Intelligence workflow acts on the reported value server-side, for example by adding or removing a device tag. Suggested by Omnissa engineers as an alternative to `dev-work/device_tag_self_service_using_API/device_tag_self_service.zsh` (see `2026-11-26 Workspace ONE device tag self-service.md`); no API credentials are delivered to endpoints.
 
 **Example use case (first implementation):** enabling Platform SSO (PSSO) on a Mac that does not have it yet. The request sets the flag `enable_psso`, and the workflow adds the device tag that scopes the PSSO configuration to the Mac.
 
@@ -10,9 +10,9 @@ All components start with `self_service`, followed by the action and the use cas
 
 | Component | Generic pattern | PSSO example |
 | --- | --- | --- |
-| Request script (Hub catalog item) | `ws1_scripts/device_tag_self_service_using_workflow/self_service-<action>-<use_case>.zsh` | `self_service-enable-psso.zsh` |
-| Reverse request script (optional) | `ws1_scripts/device_tag_self_service_using_workflow/self_service-<reverse action>-<use_case>.zsh` | `self_service-disable-psso.zsh` |
-| Sensor | `ws1_scripts/device_tag_self_service_using_workflow/self_service-<use_case>.zsh` | `self_service-psso.zsh` (UEM sensor name `self_service_psso` if hyphens are not allowed) |
+| Request script (Hub catalog item) | `dev-work/device_tag_self_service_using_workflow/self_service-<action>-<use_case>.zsh` | `self_service-enable-psso.zsh` |
+| Reverse request script (optional) | `dev-work/device_tag_self_service_using_workflow/self_service-<reverse action>-<use_case>.zsh` | `self_service-disable-psso.zsh` |
+| Sensor | `dev-work/device_tag_self_service_using_workflow/self_service-<use_case>.zsh` | `self_service-psso.zsh` (UEM sensor name `self_service_psso` if hyphens are not allowed) |
 | Preference domain | `<org reverse DNS>.self_service` | `com.example.self_service` (organization prefix to be decided) |
 | Flag key | `<action>_<use_case>` | `enable_psso` |
 | Device tag | `macOS_self_service-<use_case>` | `macOS_self_service-psso` |
@@ -29,11 +29,11 @@ All components start with `self_service`, followed by the action and the use cas
 
 Steps 1 and 2 are implemented and tested offline; steps 3 and 4 remain (UEM sensor and scripts, Intelligence workflows, test Mac).
 
-- **Scripts:** `ws1_scripts/device_tag_self_service_using_workflow/self_service-enable-psso.zsh` and `self_service-disable-psso.zsh` (version `2026-12-02 #1`), identical except for name, `FLAG_VALUE`, and wording. Exit codes: `0` recorded and reported, `1` precondition, `2` preference, `3` trigger, `4` sensor result not confirmed.
-- **Sensor:** `ws1_scripts/device_tag_self_service_using_workflow/self_service-psso.zsh`, UEM name `self_service_psso`; outputs `True`, `False`, `Unset`, or `Invalid` (key present but not a Boolean, checked with `defaults read-type`).
+- **Scripts:** `dev-work/device_tag_self_service_using_workflow/self_service-enable-psso.zsh` and `self_service-disable-psso.zsh` (version `2026-12-02 #1`), identical except for name, `FLAG_VALUE`, and wording. Exit codes: `0` recorded and reported, `1` precondition, `2` preference, `3` trigger, `4` sensor result not confirmed.
+- **Sensor:** `dev-work/device_tag_self_service_using_workflow/self_service-psso.zsh`, UEM name `self_service_psso`; outputs `True`, `False`, `Unset`, or `Invalid` (key present but not a Boolean, checked with `defaults read-type`).
 - **Preference domain:** placeholder `com.example.self_service`; set the organization prefix in all three files before deployment.
-- **Documentation:** `ws1_scripts/device_tag_self_service_using_workflow/self_service.md` (UEM configuration, adding a use case, test steps).
-- **Tests:** `ws1_scripts/device_tag_self_service_using_workflow/tests/run_tests.zsh`, 31 offline cases using real `/usr/bin/defaults` on a throwaway user domain and a `hubcli` stub whose trigger runs the real sensor. Four deliberate code mutations were each detected.
+- **Documentation:** `dev-work/device_tag_self_service_using_workflow/self_service.md` (UEM configuration, adding a use case, test steps).
+- **Tests:** `dev-work/device_tag_self_service_using_workflow/tests/run_tests.zsh`, 31 offline cases using real `/usr/bin/defaults` on a throwaway user domain and a `hubcli` stub whose trigger runs the real sensor. Four deliberate code mutations were each detected.
 - **Verified locally (non-root):** the request script refuses to run without root (exit `1`) and writes nothing; the sensor prints `Unset`; `defaults write -bool`/`-date` and `read-type` work by domain name; a missing key makes `defaults read` exit `1`; a standard user cannot list `/var/root/Library/Preferences`.
 - **Not yet run as root:** the on-device steps in `self_service.md`, including the `hubcli` response for a sensor that is not assigned.
 
@@ -59,7 +59,7 @@ Persist flags and metadata with the macOS preferences system (CFPreferences) thr
   - `enable_psso_script_version` (String): `VERSION` of the request script.
 - Access the domain only through two small functions (`pref_write` and `pref_read`) in the script and sensor. They call `/usr/bin/defaults write|read <domain> <key>`, which keeps the domain name and tool invocation in one place. Going through the preferences system also keeps the `cfprefsd` cache consistent, which direct file edits do not.
 
-### Request script (`ws1_scripts/device_tag_self_service_using_workflow/self_service-enable-psso.zsh`)
+### Request script (`dev-work/device_tag_self_service_using_workflow/self_service-enable-psso.zsh`)
 
 - Header: `# requires: Workspace ONE Intelligent Hub (hubcli)`. Structure, `VERSION`, `SCRIPT`, and `log()` follow `ws1_sensors/copilot_legacy_app_cleanup.zsh`.
 - Hardcoded settings at the top: preference domain, flag key (`enable_psso`), value (`true`), and sensor name. The optional `self_service-disable-psso.zsh` is the same code with value `false`, so a new use case only changes these settings.
@@ -82,7 +82,7 @@ result=$(/usr/local/bin/hubcli sensors --list --json | /usr/bin/jq -er --arg n "
 [[ $result == $EXPECTED_SENSOR_VALUE ]] || { log "sensor reports '$result'"; exit 1; }
 ```
 
-### Sensor (`ws1_scripts/device_tag_self_service_using_workflow/self_service-psso.zsh`)
+### Sensor (`dev-work/device_tag_self_service_using_workflow/self_service-psso.zsh`)
 
 - Zsh, runs as root (System context), value type String; always exits `0`. Running as root is required to read root's preference domain.
 - Prints `True` or `False` from the `enable_psso` key, or `Unset` when the key is missing. The third state stops workflows from acting on Macs that never made a request.

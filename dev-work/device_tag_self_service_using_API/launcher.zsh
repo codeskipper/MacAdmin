@@ -1,7 +1,7 @@
 #!/bin/zsh
 
 # script: launcher.zsh
-# purpose: probe and test launcher for ws1_scripts/device_tag_self_service_using_API/device_tag_self_service.zsh on a disposable, enrolled test Mac.
+# purpose: probe and test launcher for dev-work/device_tag_self_service_using_API/device_tag_self_service.zsh on a disposable, enrolled test Mac.
 #    Reads settings and the test OAuth client from a dedicated keychain (prompting for missing items), exports
 #    them under the same names as the UEM script variables, and runs the device script. Dry run (read-only) by
 #    default; --apply makes the change after confirmation. --record saves sanitized responses for test fixtures.

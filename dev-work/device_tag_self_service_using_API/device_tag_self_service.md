@@ -1,6 +1,6 @@
 # Workspace ONE device tag self-service
 
-`ws1_scripts/device_tag_self_service_using_API/device_tag_self_service.zsh` adds or removes one existing Workspace ONE UEM Device Tag on the Mac it runs on. Publish it as two Intelligent Hub self-service actions: one adds the tag, the other removes it. Plan and findings: [`dev-work/2026-11-26 Workspace ONE device tag self-service.md`](../../dev-work/2026-11-26%20Workspace%20ONE%20device%20tag%20self-service.md).
+`dev-work/device_tag_self_service_using_API/device_tag_self_service.zsh` adds or removes one existing Workspace ONE UEM Device Tag on the Mac it runs on. Publish it as two Intelligent Hub self-service actions: one adds the tag, the other removes it. Plan and findings: [`dev-work/2026-11-26 Workspace ONE device tag self-service.md`](../2026-11-26%20Workspace%20ONE%20device%20tag%20self-service.md).
 
 | File | Purpose |
 | --- | --- |
@@ -123,8 +123,8 @@ To find the organization group UUID, read it from the device lookup response (`L
 ### Offline tests
 
 ```zsh
-zsh ws1_scripts/device_tag_self_service_using_API/tests/run_tests.zsh        # all tests
-zsh ws1_scripts/device_tag_self_service_using_API/tests/run_tests.zsh -v tag # verbose, names matching *tag*
+zsh dev-work/device_tag_self_service_using_API/tests/run_tests.zsh        # all tests
+zsh dev-work/device_tag_self_service_using_API/tests/run_tests.zsh -v tag # verbose, names matching *tag*
 ```
 
 The runner loads the script with `DEVICE_TAG_SELF_SERVICE_SOURCE_ONLY=1`, replaces the single HTTP function `http_request` with a stub, and replays fixture responses in a strict expected order. Any unexpected or missing request fails the test. Every case also checks:
@@ -155,7 +155,7 @@ The cases cover:
 Run on a **disposable test Mac enrolled** in the intended organization group, with the intended ownership type and smart groups, as the logged-in admin user. The script then identifies its own serial as in production; there is no option to target another device.
 
 ```zsh
-cd ws1_scripts/device_tag_self_service_using_API
+cd dev-work/device_tag_self_service_using_API
 ./launcher.zsh --show                                         # stored settings, secret masked (length + SHA-256 prefix)
 ./launcher.zsh add "<test tag>"                               # dry run: token, device, tag search, association (read-only)
 ./launcher.zsh --record ~/ws1_probe/add add "<test tag>"      # dry run, saving sanitized responses
