@@ -16,10 +16,10 @@
 
 
 # HARDCODED VALUES ARE SET HERE
-VERSION="2026-12-02 #1"
+VERSION="2026-12-03 #1"
 SCRIPT="self_service-disable-psso"
 
-PREF_DOMAIN="io.codeskipper.self_service"  # organization reverse-DNS prefix; change in all three files when reusing elsewhere
+PREF_DOMAIN="io.codeskipper.self_service"  # organization reverse-DNS prefix; change if you must, and in that case in all three files
 FLAG="enable_psso"
 FLAG_VALUE="false"                      # true | false
 SENSOR="self_service_psso"              # UEM sensor name, must match exactly

@@ -25,14 +25,14 @@ All components start with `self_service`, followed by the action and the use cas
 3. Create the Intelligence workflows `macOS_self_service-psso-add-tag` and, if opting out is offered, `macOS_self_service-psso-remove-tag`, using the Workspace ONE UEM connector.
 4. Verify the open questions below on a test Mac and with a test tag before a pilot.
 
-### Status (2026-12-02)
+### Status (2026-12-03)
 
-Steps 1 and 2 are implemented and tested offline; steps 3 and 4 remain (UEM sensor and scripts, Intelligence workflows, test Mac).
+Steps 1 and 2 are implemented and tested offline. Steps 3 and 4 work end to end for adding the tag on a test Mac; the remove workflow and Hub self-service runs remain.
 
 - **Scripts:** `dev-work/device_tag_self_service_using_workflow/ws1_scripts/self_service-enable-psso.zsh` and `self_service-disable-psso.zsh` (version `2026-12-02 #1`), identical except for name, `FLAG_VALUE`, and wording. Exit codes: `0` recorded and reported, `1` precondition, `2` preference, `3` trigger, `4` sensor result not confirmed.
 - **Sensor:** `dev-work/device_tag_self_service_using_workflow/ws1_sensors/self_service-psso.zsh`, UEM name `self_service_psso`; outputs `True`, `False`, `Unset`, or `Invalid` (key present but not a Boolean, checked with `defaults read-type`).
 - **Layout:** the request scripts are in `ws1_scripts/` and the sensor in `ws1_sensors/` inside the approach folder, mirroring the repository root. If this approach is chosen, move them with `git mv` to the root `ws1_scripts/` and `ws1_sensors/`.
-- **Preference domain:** `io.codeskipper.self_service` (decided 2026-12-03, replacing the placeholder `com.example.self_service` used in the 2026-12-02 tests below); the prefix is set in all three files.
+- **Preference domain:** `io.codeskipper.self_service` (decided 2026-12-03, replacing the placeholder `com.example.self_service` used in the 2026-12-02 tests below); the prefix may stay for other organizations; change it only if you must, and then in all three files.
 - **Documentation:** `dev-work/device_tag_self_service_using_workflow/self_service.md` (UEM configuration, adding a use case, test steps).
 - **Tests:** `dev-work/device_tag_self_service_using_workflow/tests/run_tests.zsh`, 32 offline cases using real `/usr/bin/defaults` on a throwaway user domain and a `hubcli` stub whose trigger runs the real sensor. Four deliberate code mutations were each detected.
 - **Verified locally (non-root):** the request script refuses to run without root (exit `1`) and writes nothing; the sensor prints `Unset`; `defaults write -bool`/`-date` and `read-type` work by domain name; a missing key makes `defaults read` exit `1`; a standard user cannot list `/var/root/Library/Preferences`.
@@ -43,7 +43,8 @@ Steps 1 and 2 are implemented and tested offline; steps 3 and 4 remain (UEM sens
   - The UEM console showed `self_service_psso` as `True` for the test Mac.
 - **Disable request on the test Mac (2026-12-02):** `sudo /bin/zsh .../ws1_scripts/self_service-disable-psso.zsh` logged "Recorded enable_psso=false in com.example.self_service" and "Sensor self_service_psso reports False (run Wed, 2 Dec 2026, 20:11:42)", and exited `0`. Its Hub notification showed the "removed" text, distinct from the enable notification's "set up" text. A manual `hubcli notify` with the same title "Platform SSO" and new text showed the new text, so Hub does not reuse notifications by title.
   - The UEM console showed `self_service_psso` as `False` for the test Mac as soon as the page was reloaded, so the device-to-UEM part of the delay is negligible.
-- **Not yet run:** running both scripts from Hub as catalog items (System context); the Intelligence workflows.
+- **End to end on the test Mac (2026-12-03):** the enable script, uploaded to UEM and assigned to the test Mac, ran during a Hub sync at 11:25:51, triggered the sensor, and confirmed True; the UEM console then showed `self_service_psso` as True, and the Intelligence workflow `macOS_self_service-psso-add-tag` added the tag `macOS_self_service-psso` to the test Mac (reported by the administrator at 11:32, so within about six minutes of the sensor report). So a UEM-run script can trigger the sensor, Intelligence receives the sensor value, and the licence includes the **Add Tag to Device** action.
+- **Not yet run:** the scripts as Hub catalog items (self-service); the remove workflow; re-triggering after True → False → True; exact workflow run times from the Intelligence workflow history.
 
 ## Flow
 
@@ -151,6 +152,7 @@ Sources: [Freestyle Orchestrator (Intelligence)](https://docs.omnissa.com/Intell
 - The administrator successfully ran `sudo hubcli sensors --trigger <sensor_name>` (2026-12-01). A System-context UEM script runs as root, so `sudo` is not needed there.
 - Triggering reports to UEM immediately: `sudo /usr/local/bin/hubcli sensors --trigger battery_charge_limit` printed "Successfully executed the Sensor and reported the result to UEM." (administrator's Mac, 2026-12-02). On the test Mac, after `self_service_psso` was created and assigned in UEM, `sudo /usr/local/bin/hubcli sensors --trigger self_service_psso` printed the same message and exited `0` (2026-12-02). The request scripts require both.
 - Unknown or unassigned sensor (test Mac, 2026-12-02): `sudo /usr/local/bin/hubcli sensors --trigger self_service_psso` before the sensor existed in UEM printed "Couldn't find the sensor locally, fetching from UEM..." and "Error: 7502 - Could not find Sensor with name or identifier = self_service_psso", and exited `1`. Hub looks up a sensor that is not known locally in UEM, so a sensor need not be synced to the Mac before the first trigger (to confirm once it is assigned). The request scripts treat this as a trigger failure (exit `3`); an offline test uses this exact output.
+- **Updated sensor code needs a Hub sync** (test Mac, 2026-12-03): after the sensor's `PREF_DOMAIN` was changed in UEM, `hubcli sensors --trigger self_service_psso` still ran the old code stored on the Mac; a test writing `False` to the old domain `com.example.self_service` made the triggered sensor report False. After `sudo /usr/local/bin/hubcli sync` (prints "Sync started.") and about a minute, the trigger ran the new code and reported True. During that sync the request script assigned to the test Mac in UEM also ran and showed its Hub notification, which it only does after the sensor reports the expected value. Logs: the UEM-run `self_service-enable-psso` (version `2026-12-02 #1`, already using `io.codeskipper.self_service`) recorded the flag at 11:25:51, its `--trigger` returned at 11:26:30 (about 40 seconds, during the sync), and it confirmed True; the sensor log showed `self_service-psso 2026-12-03 #1 reading io.codeskipper.self_service enable_psso` and True, so the version line identifies the sensor code Hub runs. Where Hub stores sensor code on the Mac is unknown: a root `grep` for `PREF_DOMAIN="` under `/Library/Application Support/AirWatch` found nothing.
 - `hubcli sensors --list --json` (Hub 26.08.0, admin Mac, 2026-12-02):
   - Must run as root; otherwise it prints "Error : This command must be run as root" and exits `1`.
   - Returns a JSON array of objects with `name`, `description`, `lastExecutedTime` (local time without time zone, for example `Wed, 2 Dec 2026, 09:43:36`), and `resultValue` (String).
@@ -161,16 +163,16 @@ Sources: [Freestyle Orchestrator (Intelligence)](https://docs.omnissa.com/Intell
 ## Unverified, to confirm on a test Mac and tenant
 
 - **Sensor reporting:**
-  - Delay from the immediate UEM report until the value appears in Intelligence, and from there until the workflow runs.
+  - Exact delay from the UEM report to the workflow run; the first end-to-end test took at most about six minutes (2026-12-03).
   - Exit status of `--trigger` on other failures (for example no network). Success exits `0` and an unknown sensor exits `1` (both verified).
   - Whether `--trigger` runs a sensor that is assigned in UEM but not yet synced to the Mac, given that Hub fetches unknown sensors from UEM.
   - Whether `--trigger` works for a sensor whose UEM trigger type is Schedule or Event only.
-  - Whether `--trigger` from a System-context script behaves like the tested interactive `sudo` run.
+  - The execution context of the UEM-assigned script that triggered the sensor successfully on 2026-12-03 (expected System); a Hub catalog run is still to be tested.
 - **UEM names:**
   - Other UEM sensor naming restrictions (uppercase, digits, length). Hyphens are rejected and underscores accepted (verified).
 - **Intelligence:**
-  - Whether the Intelligence licence includes Workflows and the UEM connector actions **Add Tag to Device** and **Remove Tag from Device**.
-  - How the Device Sensors category (documented as supported in Freestyle for macOS) appears in the trigger rule editor, and how String values are compared.
+  - **Remove Tag from Device** (Workflows and **Add Tag to Device** work, 2026-12-03).
+  - Record the working trigger rule for `macOS_self_service-psso-add-tag` (how the Device Sensors category and the String value appear in the editor).
   - Whether an Automatic workflow fires again for a device it acted on before (True → False → True).
 - **Preferences:**
   - Source of Apple's statement that `defaults` stays available for preference domains while plist file manipulation moves to another tool.

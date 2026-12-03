@@ -19,10 +19,10 @@
 
 
 # HARDCODED VALUES ARE SET HERE
-VERSION="2026-12-02 #1"
+VERSION="2026-12-03 #1"
 SCRIPT="self_service-psso"
 
-PREF_DOMAIN="io.codeskipper.self_service"  # organization reverse-DNS prefix; change in all three files when reusing elsewhere
+PREF_DOMAIN="io.codeskipper.self_service"  # organization reverse-DNS prefix; change if you must, and in that case in all three files
 FLAG="enable_psso"
 
 DEFAULTS="/usr/bin/defaults"
@@ -57,6 +57,8 @@ function pref_read() {
 
 function main() {
     local type value
+    # log file only: standard output must stay the bare sensor value
+    print -r -- "$(/bin/date +%Y-%m-%d\ %H:%M:%S%z) - $SCRIPT $VERSION reading $PREF_DOMAIN $FLAG" >> "$logfile"
     if ! type=$(pref_type "$FLAG"); then
         log "Unset"
         return 0

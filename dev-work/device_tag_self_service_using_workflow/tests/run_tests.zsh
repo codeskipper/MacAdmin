@@ -255,7 +255,7 @@ if begin "enable: records flag, triggers sensor, confirms True"; then
     [[ "$("$DEFAULTS" read-type "$TEST_DOMAIN" enable_psso)" == "Type is boolean" ]] || fail "flag is not a Boolean"
     [[ "$("$DEFAULTS" read-type "$TEST_DOMAIN" enable_psso_changed)" == "Type is date" ]] || fail "changed is not a date"
     expect_pref enable_psso_requested_by "$(/usr/bin/stat -f %Su /dev/console)"
-    expect_pref enable_psso_script_version "2026-12-02 #1"
+    expect_pref enable_psso_script_version "$(/usr/bin/sed -n 's/^VERSION="\(.*\)"$/\1/p' "$ENABLE_FILE")"
     expect_hub '^sensors --trigger self_service_psso$'
     expect_hub '^notify -t Platform SSO -i .*set up on this Mac'
     [[ "$(<"$TMP/sensor_runs")" == 1 ]] || fail "sensor ran $(<"$TMP/sensor_runs") times"

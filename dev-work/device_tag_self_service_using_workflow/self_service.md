@@ -15,7 +15,7 @@ First use case: enabling Platform SSO (PSSO). Plan and open questions: `dev-work
 | Device tag | `macOS_self_service-psso` | Scopes the PSSO configuration |
 | Intelligence workflows | `macOS_self_service-psso-add-tag`, `macOS_self_service-psso-remove-tag` | Configured in Intelligence |
 
-To reuse the scripts for another organization, change the `io.codeskipper` prefix in `PREF_DOMAIN` in all three files; the tests check that the three values match.
+The `io.codeskipper` prefix in `PREF_DOMAIN` can stay as it is for other organizations. Change it only if you must, and then in all three files; the tests check that the three values match. On Macs already in use, a changed domain starts out `Unset` (existing requests are not carried over), and the updated sensor must reach the Macs (see the Hub sync note under UEM configuration).
 
 ## How the request script works
 
@@ -58,6 +58,7 @@ Workflows act only on `True` and `False`. The sensor logs to `/tmp/self_service-
 
 - **Sensor:**
   - Name `self_service_psso`; the name must match `SENSOR` in the request scripts. UEM does not accept hyphens in sensor names, so use underscores. Device tag names do accept hyphens (as well as uppercase and lowercase letters, digits, and underscores), so the tag keeps the name `macOS_self_service-psso`.
+  - After changing the sensor code in UEM, run `sudo /usr/local/bin/hubcli sync` on a test Mac and wait about a minute: `hubcli sensors --trigger` otherwise keeps running the old code stored on the Mac (verified 2026-12-03). Update the sensor before the request scripts that depend on it.
   - Language Zsh, execution context System, return type String; paste `dev-work/device_tag_self_service_using_workflow/ws1_sensors/self_service-psso.zsh`.
   - Assign it to the eligible smart group, with a Schedule or Event trigger as a fallback.
 - **Scripts:** one script per request file, with language Zsh and execution context System.
