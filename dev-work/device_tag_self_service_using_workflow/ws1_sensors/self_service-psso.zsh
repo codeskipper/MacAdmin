@@ -22,7 +22,7 @@
 VERSION="2026-12-02 #1"
 SCRIPT="self_service-psso"
 
-PREF_DOMAIN="com.example.self_service"  # placeholder: set the organization's reverse-DNS prefix before deployment
+PREF_DOMAIN="io.codeskipper.self_service"  # organization reverse-DNS prefix; change in all three files when reusing elsewhere
 FLAG="enable_psso"
 
 DEFAULTS="/usr/bin/defaults"

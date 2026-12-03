@@ -6,23 +6,23 @@ A generic pattern for self-service requests on managed Macs: a Hub catalog scrip
 
 ## Naming
 
-All components start with `self_service`, followed by the action and the use case, so further use cases can follow the same pattern. The device tag is additionally prefixed with `macOS_` to match the client's tag naming convention. Repository files use hyphens after the `self_service` prefix; UEM sensor names must use underscores instead, because UEM rejects hyphens in sensor names (verified 2026-12-02); other UEM object names may follow the repository names unless they turn out to have the same restriction.
+All components start with `self_service`, followed by the action and the use case, so further use cases can follow the same pattern. The device tag and the Intelligence workflows are additionally prefixed with the platform, `macOS_`, to match the client's naming convention. Repository files use hyphens after the `self_service` prefix; UEM sensor names must use underscores instead, because UEM rejects hyphens in sensor names (verified 2026-12-02); UEM device tag names accept uppercase and lowercase letters, digits, hyphens, and underscores (administrator, 2026-12-03), so the tag `macOS_self_service-psso` is valid; other UEM object names may follow the repository names unless they turn out to have the same restriction.
 
 | Component | Generic pattern | PSSO example |
 | --- | --- | --- |
 | Request script (Hub catalog item) | `dev-work/device_tag_self_service_using_workflow/ws1_scripts/self_service-<action>-<use_case>.zsh` | `self_service-enable-psso.zsh` |
 | Reverse request script (optional) | `dev-work/device_tag_self_service_using_workflow/ws1_scripts/self_service-<reverse action>-<use_case>.zsh` | `self_service-disable-psso.zsh` |
 | Sensor | `dev-work/device_tag_self_service_using_workflow/ws1_sensors/self_service-<use_case>.zsh` | `self_service-psso.zsh` (UEM sensor name `self_service_<use_case>`, for example `self_service_psso`, because UEM sensor names cannot contain hyphens) |
-| Preference domain | `<org reverse DNS>.self_service` | `com.example.self_service` (organization prefix to be decided) |
+| Preference domain | `<org reverse DNS>.self_service` | `io.codeskipper.self_service` |
 | Flag key | `<action>_<use_case>` | `enable_psso` |
 | Device tag | `macOS_self_service-<use_case>` | `macOS_self_service-psso` |
-| Intelligence workflows | `self_service-<use_case>-add-tag`, `self_service-<use_case>-remove-tag` | `self_service-psso-add-tag`, `self_service-psso-remove-tag` |
+| Intelligence workflows | `macOS_self_service-<use_case>-add-tag`, `macOS_self_service-<use_case>-remove-tag` | `macOS_self_service-psso-add-tag`, `macOS_self_service-psso-remove-tag` |
 
 ## Plan
 
 1. Create the request script `self_service-enable-psso.zsh` that writes the `enable_psso` flag and its metadata to the `self_service` preference domain and triggers the sensor with `hubcli`. Optionally create `self_service-disable-psso.zsh` for opting out. Publish them as Hub catalog items.
 2. Create the sensor `self_service-psso.zsh` that reads the flag from the preference domain and prints `True`, `False`, or `Unset`.
-3. Create the Intelligence workflows `self_service-psso-add-tag` and, if opting out is offered, `self_service-psso-remove-tag`, using the Workspace ONE UEM connector.
+3. Create the Intelligence workflows `macOS_self_service-psso-add-tag` and, if opting out is offered, `macOS_self_service-psso-remove-tag`, using the Workspace ONE UEM connector.
 4. Verify the open questions below on a test Mac and with a test tag before a pilot.
 
 ### Status (2026-12-02)
@@ -32,7 +32,7 @@ Steps 1 and 2 are implemented and tested offline; steps 3 and 4 remain (UEM sens
 - **Scripts:** `dev-work/device_tag_self_service_using_workflow/ws1_scripts/self_service-enable-psso.zsh` and `self_service-disable-psso.zsh` (version `2026-12-02 #1`), identical except for name, `FLAG_VALUE`, and wording. Exit codes: `0` recorded and reported, `1` precondition, `2` preference, `3` trigger, `4` sensor result not confirmed.
 - **Sensor:** `dev-work/device_tag_self_service_using_workflow/ws1_sensors/self_service-psso.zsh`, UEM name `self_service_psso`; outputs `True`, `False`, `Unset`, or `Invalid` (key present but not a Boolean, checked with `defaults read-type`).
 - **Layout:** the request scripts are in `ws1_scripts/` and the sensor in `ws1_sensors/` inside the approach folder, mirroring the repository root. If this approach is chosen, move them with `git mv` to the root `ws1_scripts/` and `ws1_sensors/`.
-- **Preference domain:** placeholder `com.example.self_service`; set the organization prefix in all three files before deployment.
+- **Preference domain:** `io.codeskipper.self_service` (decided 2026-12-03, replacing the placeholder `com.example.self_service` used in the 2026-12-02 tests below); the prefix is set in all three files.
 - **Documentation:** `dev-work/device_tag_self_service_using_workflow/self_service.md` (UEM configuration, adding a use case, test steps).
 - **Tests:** `dev-work/device_tag_self_service_using_workflow/tests/run_tests.zsh`, 32 offline cases using real `/usr/bin/defaults` on a throwaway user domain and a `hubcli` stub whose trigger runs the real sensor. Four deliberate code mutations were each detected.
 - **Verified locally (non-root):** the request script refuses to run without root (exit `1`) and writes nothing; the sensor prints `Unset`; `defaults write -bool`/`-date` and `read-type` work by domain name; a missing key makes `defaults read` exit `1`; a standard user cannot list `/var/root/Library/Preferences`.
@@ -106,15 +106,33 @@ exit 0
 
 ### Intelligence workflows
 
-- **`self_service-psso-add-tag`:**
+- **`macOS_self_service-psso-add-tag`:**
   - Trigger: automatic.
   - Filter: sensor `self_service_psso` equals `True` AND device tags do not contain `macOS_self_service-psso`, plus platform macOS and corporate ownership.
   - Action: Workspace ONE UEM **Add Tag to Device**.
-- **`self_service-psso-remove-tag`** (only if opting out is offered):
+- **`macOS_self_service-psso-remove-tag`** (only if opting out is offered):
   - Filter: sensor equals `False` AND device tags contain `macOS_self_service-psso`.
   - Action: **Remove Tag from Device**.
 - Because the filters check the current tags, the workflows are idempotent and do not fire again on every sensor report. `Unset` triggers no action.
 - Test with a dedicated test tag and test devices before switching to the production tag.
+
+### Console paths and options (documentation, accessed 2026-12-03)
+
+Sources: [Freestyle Orchestrator (Intelligence)](https://docs.omnissa.com/Intelligence/IntelFreestyle/), [Workspace ONE UEM integration and actions](https://docs.omnissa.com/Intelligence/IntelWorkspaceONEUEM/), [Supported Data Categories by Integration](https://docs.omnissa.com/Intelligence/IntelSupportedDataCategories/), [Freestyle Orchestrator for UEM](https://docs.omnissa.com/Freestyle-Orchestrator-guide-VSaaS/freestyle-orchestrator/), and [conditions in Freestyle Orchestrator for UEM](https://docs.omnissa.com/Freestyle-Orchestrator-guide-VSaaS/define-action-on-resources-using-condition/). Not yet checked in the tenant.
+
+- **Intelligence workflow (planned route):**
+  - Path: in Intelligence, **Workspace › Freestyle › General › Add Workflow**. The Workspace ONE UEM data source and workflow connector must be registered first (Integrations; OAuth client credentials or basic authentication).
+  - Data: the UEM category **Device Sensors** is snapshot data, supported in Reports, Dashboards, and Freestyle, for macOS and Windows.
+  - Trigger settings: **Automatic** acts on incoming events and can optionally run on existing data when saved; **Schedule** and **Manual** use the reports data warehouse, and their **Run** button is limited to once per hour per workflow. Documented caveats: for Automatic, the workflow "executes only for new targets that haven't been included in a previous run", and frequently changing attributes (such as Device Last Seen) are ignored. Test whether a device that goes True → False → True triggers the add workflow again.
+  - UEM connector actions include **Add Tag to Device**, **Remove Tag from Device**, **Install Profile**, **Remove Profile**, **Run Script**, and **Send Push Notification**. Limits: 10 actions per workflow, 100 workflows per organization.
+- **Assignment groups:** no Intelligence UEM action adds a device to a smart group or assignment group, or removes it. Two documented-action routes:
+  - Tag-based: the workflow adds or removes the tag, and a smart group whose criteria include the tag is the assignment group of the PSSO profile (the planned design). Verified in practice (administrator, 2026-12-03): a tag and a smart group filtering on it are used to transition test Macs to PSSO. The same smart group is excluded from the assignment group of the existing SSO profiles (without PSSO), so one tag change moves a Mac from the old profiles to the PSSO profile.
+  - Smart group criteria cannot use sensor values, so the tag is required. The documented Criteria options are Organization Group, User Group, Ownership, Tags ("filters devices according to device tags"), Platform and Operating System, OEM & Model, Model (Legacy), Enterprise OEM Version, Management Type, Enrollment Category, Additions, and Exclusions ([Smart Groups](https://docs.omnissa.com/WorkspaceONE-UEM-Console-Basics-VSaaS/SmartGroups/), accessed 2026-12-03). This matches what the administrator sees in the console.
+  - Direct: the workflow uses **Install Profile** or **Remove Profile** for the PSSO profile itself. Not suitable for the PSSO transition (administrator, 2026-12-03): existing Macs receive SSO profiles without PSSO through an assignment group, and that group must exclude the Macs moving to PSSO, which needs group membership, not a per-device profile action. The profile would also need Assignment Type Optional or Auto and an existing assignment that includes the device.
+- **Freestyle Orchestrator in the UEM console (alternative):**
+  - Path: **Orchestration › Freestyle › Freestyle Orchestrator › New**; choose the platform and the smart groups, then add steps.
+  - Supports a sensor condition (String operators include Equals, Contains, Does Not Include) followed by resources: applications, profiles, or scripts. Requires Workspace ONE Advanced, Enterprise, or Desktop Essentials for scripts and sensors; SaaS only.
+  - **Re-evaluate Condition** (off by default) re-runs the whole workflow every 4 hours. No tag or group actions are documented, and removing a profile when the condition becomes false is not documented, so it fits enabling only and would act within hours rather than immediately.
 
 ## Comparison with the API script
 
@@ -138,6 +156,7 @@ exit 0
   - Returns a JSON array of objects with `name`, `description`, `lastExecutedTime` (local time without time zone, for example `Wed, 2 Dec 2026, 09:43:36`), and `resultValue` (String).
   - Lists the sensors assigned to the Mac. All 21 sensor names on the admin Mac use lowercase letters, digits, and underscores; UEM's sensor form rejects a hyphen in the name and accepts underscores (administrator, 2026-12-02).
   - Tested filter for one sensor: `jq -er --arg n <sensor> '[.[] | select(.name == $n)] | if length == 1 then .[0].resultValue else error("sensor not found once") end'`.
+- **Device tag names** accept uppercase and lowercase letters, digits, hyphens, and underscores (administrator, 2026-12-03).
 
 ## Unverified, to confirm on a test Mac and tenant
 
@@ -149,11 +168,10 @@ exit 0
   - Whether `--trigger` from a System-context script behaves like the tested interactive `sudo` run.
 - **UEM names:**
   - Other UEM sensor naming restrictions (uppercase, digits, length). Hyphens are rejected and underscores accepted (verified).
-  - Allowed characters in device tag names.
 - **Intelligence:**
   - Whether the Intelligence licence includes Workflows and the UEM connector actions **Add Tag to Device** and **Remove Tag from Device**.
-  - Whether sensor values are offered as workflow trigger and filter attributes (Device Sensors category), and how String values are compared.
+  - How the Device Sensors category (documented as supported in Freestyle for macOS) appears in the trigger rule editor, and how String values are compared.
+  - Whether an Automatic workflow fires again for a device it acted on before (True → False → True).
 - **Preferences:**
   - Source of Apple's statement that `defaults` stays available for preference domains while plist file manipulation moves to another tool.
   - On a test Mac: that a value written by name in the request script (root) is read back by the sensor (root), and is not readable by a standard user.
-- **Alternative:** whether the PSSO configuration could be scoped directly from the sensor value (for example by smart-group criteria), making the tag unnecessary.

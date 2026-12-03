@@ -11,11 +11,11 @@ First use case: enabling Platform SSO (PSSO). Plan and open questions: `dev-work
 | Request script | `dev-work/device_tag_self_service_using_workflow/ws1_scripts/self_service-enable-psso.zsh` | Sets `enable_psso` to `true` |
 | Reverse request script | `dev-work/device_tag_self_service_using_workflow/ws1_scripts/self_service-disable-psso.zsh` | Same code, sets `enable_psso` to `false` |
 | Sensor | `dev-work/device_tag_self_service_using_workflow/ws1_sensors/self_service-psso.zsh` | UEM sensor name `self_service_psso` |
-| Preference domain | `com.example.self_service` (placeholder) | Root's preferences, addressed by name with `/usr/bin/defaults` |
+| Preference domain | `io.codeskipper.self_service` | Root's preferences, addressed by name with `/usr/bin/defaults` |
 | Device tag | `macOS_self_service-psso` | Scopes the PSSO configuration |
-| Intelligence workflows | `self_service-psso-add-tag`, `self_service-psso-remove-tag` | Configured in Intelligence |
+| Intelligence workflows | `macOS_self_service-psso-add-tag`, `macOS_self_service-psso-remove-tag` | Configured in Intelligence |
 
-Before deployment, replace the placeholder `com.example` prefix in `PREF_DOMAIN` in all three files; the tests check that the three values match.
+To reuse the scripts for another organization, change the `io.codeskipper` prefix in `PREF_DOMAIN` in all three files; the tests check that the three values match.
 
 ## How the request script works
 
@@ -57,15 +57,15 @@ Workflows act only on `True` and `False`. The sensor logs to `/tmp/self_service-
 ## UEM configuration
 
 - **Sensor:**
-  - Name `self_service_psso`; the name must match `SENSOR` in the request scripts. UEM does not accept hyphens in sensor names, so use underscores.
+  - Name `self_service_psso`; the name must match `SENSOR` in the request scripts. UEM does not accept hyphens in sensor names, so use underscores. Device tag names do accept hyphens (as well as uppercase and lowercase letters, digits, and underscores), so the tag keeps the name `macOS_self_service-psso`.
   - Language Zsh, execution context System, return type String; paste `dev-work/device_tag_self_service_using_workflow/ws1_sensors/self_service-psso.zsh`.
   - Assign it to the eligible smart group, with a Schedule or Event trigger as a fallback.
 - **Scripts:** one script per request file, with language Zsh and execution context System.
   - Configure the App Catalog customization.
   - Assign to eligible, non-employee-owned Macs with **Show in Hub** enabled. For the enable request, exclude Macs that already have the `macOS_self_service-psso` tag.
 - **Intelligence:**
-  - `self_service-psso-add-tag`: sensor `True` and tag absent → **Add Tag to Device**.
-  - `self_service-psso-remove-tag`: sensor `False` and tag present → **Remove Tag from Device**.
+  - `macOS_self_service-psso-add-tag`: sensor `True` and tag absent → **Add Tag to Device**.
+  - `macOS_self_service-psso-remove-tag`: sensor `False` and tag present → **Remove Tag from Device**.
 
 ## Adding a use case
 
@@ -90,9 +90,9 @@ On a test Mac, as root, after the sensor is assigned in UEM:
 sudo /usr/local/bin/hubcli sensors --trigger self_service_psso; echo "exit $?"   # before any request: Unset
 sudo /bin/zsh dev-work/device_tag_self_service_using_workflow/ws1_scripts/self_service-enable-psso.zsh; echo "exit $?"            # expect exit 0
 sudo /usr/local/bin/hubcli sensors --list --json | /usr/bin/jq '.[] | select(.name == "self_service_psso")'
-/usr/bin/defaults read com.example.self_service                                   # as the user: domain not found
+/usr/bin/defaults read io.codeskipper.self_service                                   # as the user: domain not found
 sudo /bin/zsh dev-work/device_tag_self_service_using_workflow/ws1_scripts/self_service-disable-psso.zsh; echo "exit $?"           # expect exit 0, sensor False
-sudo /usr/bin/defaults delete com.example.self_service                            # cleanup
+sudo /usr/bin/defaults delete io.codeskipper.self_service                            # cleanup
 ```
 
 Before the sensor exists in UEM, `hubcli` prints "Couldn't find the sensor locally, fetching from UEM..." and "Error: 7502 - Could not find Sensor with name or identifier = self_service_psso" and exits `1` (test Mac, 2026-12-02). The request scripts then have already written the flag, log the error, and exit `3`.

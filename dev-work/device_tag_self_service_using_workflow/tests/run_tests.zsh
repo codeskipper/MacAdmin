@@ -17,7 +17,7 @@ SENSOR_FILE=$DIR/ws1_sensors/self_service-psso.zsh
 JQ=/usr/bin/jq
 DEFAULTS=/usr/bin/defaults
 
-TEST_DOMAIN="com.example.self_service.test$$"
+TEST_DOMAIN="io.codeskipper.self_service.test$$"
 TMP=$(/usr/bin/mktemp -d /tmp/self_service_tests.XXXXXX)
 trap '"$DEFAULTS" delete "$TEST_DOMAIN" >/dev/null 2>&1; /bin/rm -rf "$TMP"' EXIT
 
