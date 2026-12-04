@@ -1,8 +1,8 @@
 #!/bin/zsh
 
 # script: run_tests.zsh
-# purpose: offline tests for the self_service request scripts self_service-enable-psso.zsh and
-#    self_service-disable-psso.zsh (in ../ws1_scripts/) and their sensor self_service-psso.zsh (in ../ws1_sensors/).
+# purpose: offline tests for the self_service request scripts self_service_psso_enable.zsh and
+#    self_service_psso_disable.zsh (in ../ws1_scripts/) and their sensor self_service_psso.zsh (in ../ws1_sensors/).
 #    The scripts are sourced without running main; hubcli is replaced by a stub whose "sensors --trigger" runs the
 #    real sensor, and "sensors --list --json" reports its last result. Preferences are written with the real
 #    /usr/bin/defaults to a throwaway domain in the current user's preferences, deleted afterwards.
@@ -11,9 +11,9 @@
 
 HERE=${0:a:h}
 DIR=${HERE:h}
-ENABLE_FILE=$DIR/ws1_scripts/self_service-enable-psso.zsh
-DISABLE_FILE=$DIR/ws1_scripts/self_service-disable-psso.zsh
-SENSOR_FILE=$DIR/ws1_sensors/self_service-psso.zsh
+ENABLE_FILE=$DIR/ws1_scripts/self_service_psso_enable.zsh
+DISABLE_FILE=$DIR/ws1_scripts/self_service_psso_disable.zsh
+SENSOR_FILE=$DIR/ws1_sensors/self_service_psso.zsh
 JQ=/usr/bin/jq
 DEFAULTS=/usr/bin/defaults
 
@@ -251,11 +251,11 @@ fi
 
 if begin "enable: records flag, triggers sensor, confirms True"; then
     run_expect "$ENABLE_FILE" 0 'Sensor self_service_psso reports True \(run Wed, 2 Dec 2026, 10:00:01\)'
-    expect_pref enable_psso 1
-    [[ "$("$DEFAULTS" read-type "$TEST_DOMAIN" enable_psso)" == "Type is boolean" ]] || fail "flag is not a Boolean"
-    [[ "$("$DEFAULTS" read-type "$TEST_DOMAIN" enable_psso_changed)" == "Type is date" ]] || fail "changed is not a date"
-    expect_pref enable_psso_requested_by "$(/usr/bin/stat -f %Su /dev/console)"
-    expect_pref enable_psso_script_version "$(/usr/bin/sed -n 's/^VERSION="\(.*\)"$/\1/p' "$ENABLE_FILE")"
+    expect_pref psso_enable 1
+    [[ "$("$DEFAULTS" read-type "$TEST_DOMAIN" psso_enable)" == "Type is boolean" ]] || fail "flag is not a Boolean"
+    [[ "$("$DEFAULTS" read-type "$TEST_DOMAIN" psso_enable_changed)" == "Type is date" ]] || fail "changed is not a date"
+    expect_pref psso_enable_requested_by "$(/usr/bin/stat -f %Su /dev/console)"
+    expect_pref psso_enable_script_version "$(/usr/bin/sed -n 's/^VERSION="\(.*\)"$/\1/p' "$ENABLE_FILE")"
     expect_hub '^sensors --trigger self_service_psso$'
     expect_hub '^notify -t Platform SSO -i .*set up on this Mac'
     [[ "$(<"$TMP/sensor_runs")" == 1 ]] || fail "sensor ran $(<"$TMP/sensor_runs") times"
@@ -264,7 +264,7 @@ fi
 
 if begin "disable: records flag, triggers sensor, confirms False"; then
     run_expect "$DISABLE_FILE" 0 'Sensor self_service_psso reports False'
-    expect_pref enable_psso 0
+    expect_pref psso_enable 0
     expect_hub '^notify -t Platform SSO -i .*removed from this Mac'
     finish
 fi
@@ -272,7 +272,7 @@ fi
 if begin "enable after disable: flag overwritten"; then
     run_request "$DISABLE_FILE" >/dev/null 2>&1
     run_expect "$ENABLE_FILE" 0 'reports True \(run Wed, 2 Dec 2026, 10:00:02\)'
-    expect_pref enable_psso 1
+    expect_pref psso_enable 1
     finish
 fi
 
@@ -300,20 +300,20 @@ fi
 
 if begin "precondition: not root"; then
     run_expect "$ENABLE_FILE" 1 'Must run as root' 'TEST_OVERRIDE=function is_root() { return 1 }'
-    expect_no_pref enable_psso
+    expect_no_pref psso_enable
     [[ -s "$TMP/hub_calls" ]] && fail "hubcli called"
     finish
 fi
 
 if begin "precondition: hubcli missing"; then
     run_expect "$ENABLE_FILE" 1 'Required tool missing: /nonexistent/hubcli' HUBCLI=/nonexistent/hubcli
-    expect_no_pref enable_psso
+    expect_no_pref psso_enable
     finish
 fi
 
 if begin "precondition: invalid FLAG_VALUE"; then
     run_expect "$ENABLE_FILE" 1 'FLAG_VALUE must be true or false' FLAG_VALUE=yes
-    expect_no_pref enable_psso
+    expect_no_pref psso_enable
     finish
 fi
 
@@ -331,14 +331,14 @@ fi
 
 if begin "trigger: nonzero exit"; then
     run_expect "$ENABLE_FILE" 3 'trigger failed \(exit 1\): Failed to execute the Sensor\.' HUB_TRIGGER=rc
-    expect_pref enable_psso 1
+    expect_pref psso_enable 1
     expect_no_hub '^notify'
     finish
 fi
 
 if begin "trigger: sensor not assigned in UEM (hubcli error 7502)"; then
     run_expect "$DISABLE_FILE" 3 'trigger failed \(exit 1\): Couldn.t find the sensor locally, fetching from UEM\.\.\. Error: 7502 - Could not find Sensor with name or identifier = self_service_psso' HUB_TRIGGER=unassigned
-    expect_pref enable_psso 0
+    expect_pref psso_enable 0
     expect_no_hub '^notify'
     finish
 fi
@@ -389,11 +389,11 @@ fi
 # --- sensor --------------------------------------------------------------------------------------------------
 
 sensor_case "unset" "Unset" ""
-sensor_case "true" "True" '"$DEFAULTS" write "$TEST_DOMAIN" enable_psso -bool true'
-sensor_case "false" "False" '"$DEFAULTS" write "$TEST_DOMAIN" enable_psso -bool false'
-sensor_case "string value is invalid" "Invalid" '"$DEFAULTS" write "$TEST_DOMAIN" enable_psso -string true'
-sensor_case "integer value is invalid" "Invalid" '"$DEFAULTS" write "$TEST_DOMAIN" enable_psso -int 1'
-sensor_case "other keys only" "Unset" '"$DEFAULTS" write "$TEST_DOMAIN" enable_psso_changed -string x'
+sensor_case "true" "True" '"$DEFAULTS" write "$TEST_DOMAIN" psso_enable -bool true'
+sensor_case "false" "False" '"$DEFAULTS" write "$TEST_DOMAIN" psso_enable -bool false'
+sensor_case "string value is invalid" "Invalid" '"$DEFAULTS" write "$TEST_DOMAIN" psso_enable -string true'
+sensor_case "integer value is invalid" "Invalid" '"$DEFAULTS" write "$TEST_DOMAIN" psso_enable -int 1'
+sensor_case "other keys only" "Unset" '"$DEFAULTS" write "$TEST_DOMAIN" psso_enable_changed -string x'
 
 
 print -r -- "$pass passed, $failed failed"

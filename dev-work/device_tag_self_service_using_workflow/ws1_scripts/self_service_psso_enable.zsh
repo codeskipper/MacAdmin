@@ -1,13 +1,13 @@
 #!/usr/bin/env zsh
 
-# script: self_service-disable-psso.zsh
+# script: self_service_psso_enable.zsh
 # purpose: Workspace ONE Intelligent Hub self-service request: record the user's request as a flag in a preference
 #    domain and immediately report it to UEM through the matching sensor. A Workspace ONE Intelligence workflow
-#    acts on the reported sensor value server-side (here: remove the device tag that scopes Platform SSO).
+#    acts on the reported sensor value server-side (here: add the device tag that scopes Platform SSO).
 #    Generic pattern; a new use case only changes the hardcoded settings below.
 # requires: Workspace ONE Intelligent Hub (hubcli); macOS with /bin/zsh, /usr/bin/defaults and /usr/bin/jq.
 # execution context: System (root). The flag lives in root's preference domain, which the sensor reads as root.
-# related: ../ws1_sensors/self_service-psso.zsh (sensor) and self_service-enable-psso.zsh (reverse request, this folder)
+# related: ../ws1_sensors/self_service_psso.zsh (sensor) and self_service_psso_disable.zsh (reverse request, this folder)
 # plan: dev-work/2026-12-01 self_service flag sensor and Intelligence workflow.md
 #
 # Exit codes: 0 flag recorded and reported to UEM; 1 precondition (not root, tool missing);
@@ -16,17 +16,17 @@
 
 
 # HARDCODED VALUES ARE SET HERE
-VERSION="2026-12-03 #1"
-SCRIPT="self_service-disable-psso"
+VERSION="2026-12-03 #2"
+SCRIPT="self_service_psso_enable"
 
 PREF_DOMAIN="io.codeskipper.self_service"  # organization reverse-DNS prefix; change if you must, and in that case in all three files
-FLAG="enable_psso"
-FLAG_VALUE="false"                      # true | false
+FLAG="psso_enable"
+FLAG_VALUE="true"                       # true | false
 SENSOR="self_service_psso"              # UEM sensor name, must match exactly
 
 NOTIFY=1                                # 1 = tell the user through a Hub notification
 NOTIFY_TITLE="Platform SSO"
-NOTIFY_INFO="Your request was registered. It can take a while before Platform SSO is removed from this Mac."
+NOTIFY_INFO="Your request was registered. It can take a while before Platform SSO is set up on this Mac."
 
 HUBCLI="/usr/local/bin/hubcli"
 DEFAULTS="/usr/bin/defaults"
@@ -64,7 +64,7 @@ function is_root() {
 }
 
 # preference domain access, by domain name only (never by plist file path)
-# args: key type value, for example: enable_psso -bool true
+# args: key type value, for example: psso_enable -bool true
 function pref_write() {
     "$DEFAULTS" write "$PREF_DOMAIN" "$1" "$2" "$3"
 }

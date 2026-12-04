@@ -1,8 +1,8 @@
 #!/usr/bin/env zsh
 
-# sensor: self_service-psso.zsh
-# purpose: sensor reporting the self-service request flag enable_psso from the self_service preference domain,
-#    set by self_service-enable-psso.zsh and self_service-disable-psso.zsh in ../ws1_scripts/. A Workspace ONE
+# sensor: self_service_psso.zsh
+# purpose: sensor reporting the self-service request flag psso_enable from the self_service preference domain,
+#    set by self_service_psso_enable.zsh and self_service_psso_disable.zsh in ../ws1_scripts/. A Workspace ONE
 #    Intelligence workflow adds or removes the Platform SSO device tag based on this value.
 # requires: none in code (reads a preference domain); written for Workspace ONE UEM sensors, triggered on demand
 #    by the request scripts through Workspace ONE Intelligent Hub (hubcli sensors --trigger).
@@ -19,11 +19,11 @@
 
 
 # HARDCODED VALUES ARE SET HERE
-VERSION="2026-12-03 #1"
-SCRIPT="self_service-psso"
+VERSION="2026-12-03 #2"
+SCRIPT="self_service_psso"
 
 PREF_DOMAIN="io.codeskipper.self_service"  # organization reverse-DNS prefix; change if you must, and in that case in all three files
-FLAG="enable_psso"
+FLAG="psso_enable"
 
 DEFAULTS="/usr/bin/defaults"
 
