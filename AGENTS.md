@@ -47,10 +47,12 @@ Rules:
 Follow `ws1_sensors/copilot_legacy_app_cleanup.zsh` as the reference for structure, naming, configuration, and logging:
 
 - `#!/usr/bin/env zsh`, a header comment with `script:` (in sensors, `sensor:`) and `purpose:`, the expected execution context (for example root), and the MDM dependency.
+- File names use underscores only (no hyphens) with the action word last, for example `self_service_psso_enable.zsh`; a sensor's file name equals its UEM sensor name.
 - Hardcoded settings at the top, including `VERSION` and `SCRIPT`.
 - WS1 runs scripts and sensors from a generated temporary file, so `${0:a}` is meaningless there; use the hardcoded `SCRIPT` name unless running interactively.
 - A `log()` function writing timestamped lines to `/tmp/<script>.log` and plain messages to standard output.
 - Exit codes: return `0` on success and nonzero on failure. WS1 reports exit code `0` as **Executed** and any nonzero exit code as **Failed**; sensors should normally exit `0` and report state through their output.
+- Address preferences with `defaults` by domain name, never by `.plist` path: `man defaults` warns that a future major release will only operate on preference domains.
 - Target the macOS versions stated in the relevant plan; for new API scripts, macOS 26 or later, using only built-in tools invoked by absolute path (`/bin/zsh`, `/usr/bin/curl`, `/usr/bin/jq`). Fail clearly if a required tool is missing. Do not depend on Homebrew or a Python runtime.
 
 ## Workspace ONE UEM facts (verified 2026-11-29)
@@ -61,6 +63,14 @@ Applies to WS1-specific scripts and to deploying any script through WS1.
 - **Self-service:** Configure the script's App Catalog customization and enable **Show in Hub** on the assignment, or it will not appear in Intelligent Hub.
 - **HUBM-11957**, resolved in Intelligent Hub for macOS 26.04 ([release notes](https://docs.omnissa.com/workspace-one-intelligent-hub-for-macos-release-notes-VSaaS/WorkspaceONEIntelligenHubmacOS-ReleaseNotes/)): "Script or Sensor Environment Variables are not encrypted and are readable by normal users on macOS." Require Hub 26.04 or later for scripts that receive secrets. This does not establish protection against local administrators or during execution; a secret delivered to an endpoint is not a security boundary.
 - **Lookup values** ([Lookup Values](https://docs.omnissa.com/WorkspaceONE-UEM-Managing-Devices-VSaaS/LookupValues/)): include `{DeviceSerialNumber}`, `{DeviceUid}`, `{SecureDeviceUdid}`, `{DeviceFriendlyName}`, `{DeviceReportedName}`, `{EnrollmentUser}`, `{EnrollmentUserId}`, and `{OrganizationGroup}`. No lookup value provides the device UUID or numeric device ID used by the REST API. Not every value is available on every console screen; verify what the script Variables tab offers.
+
+## Intelligent Hub and Intelligence findings (verified on a test Mac, 2026-12-02 to 2026-12-04)
+
+- **Sensor names** ([Collect Data with Sensors](https://docs.omnissa.com/macOS-Device-Management-VSaaS/CollectDatawithSensorsmacOSDevices/)): start with a lowercase letter, followed by alphanumerics or underscores, 2–64 characters. The console rejects hyphens.
+- **`hubcli sensors`** (needs root): `--trigger <name>` runs a sensor and reports the result to UEM (exit `0`); an unknown or unassigned sensor fails with error `7502` and exit `1`. `--list --json` returns `name`, `description`, `lastExecutedTime`, and `resultValue`; filter with `jq` on `.name`.
+- **Cached sensor code:** after changing a sensor in UEM, Hub keeps running the old code until `sudo /usr/local/bin/hubcli sync` (about a minute).
+- **Intelligence workflow filters** only offer sensor values that devices have already reported. Report each needed value once from a test Mac before building filters, and prefer `EQUALS <value>` over `NOT EQUAL TO`, which also matches unset or invalid values.
+- Details and timings: `dev-work/2026-12-01 self_service flag sensor and Intelligence workflow.md`.
 
 ## Workspace ONE UEM REST API
 
@@ -96,6 +106,7 @@ Applies to WS1-specific scripts and to deploying any script through WS1.
 
 ## Fetching Omnissa documentation
 
+- Search the local copy in `dev-work/reference/omnissa-docs/` first (`INDEX.md`, Markdown pages under `pages/`, refreshed with `fetch.zsh`); it is not committed, so it may be absent.
 - `docs.omnissa.com` may return HTTP 403 to web-fetch tools; `curl -L -A 'Mozilla/5.0' <url>` has worked. Discover page URLs from `https://docs.omnissa.com/sitemap.xml` and `https://techzone.omnissa.com/sitemap.xml`.
 - The tenant's OpenAPI specifications can be downloaded without authentication from `https://as1784.awmdm.com/api/help/Docs/<spec>`.
 - Cite the source and access date for findings, and mark anything not independently verified.
