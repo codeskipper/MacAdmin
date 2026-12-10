@@ -1,4 +1,4 @@
-# self_service request scripts and sensor
+# self-service request scripts and sensor
 
 Generic pattern for self-service requests on Macs managed with Workspace ONE: a Hub catalog script records the user's request as a flag in a preference domain and immediately reports it to UEM through a sensor; a Workspace ONE Intelligence workflow acts on the sensor value server-side. No API credentials are delivered to the Mac.
 
