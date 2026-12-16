@@ -11,7 +11,7 @@ First use case: enabling Platform SSO (PSSO). Plan and open questions: `dev-work
 | Component | File or object | Notes |
 | --- | --- | --- |
 | Request script | `ws1_scripts/self_service_psso_enable.zsh` | Sets `psso_enable` to `true` |
-| Reverse request script | `ws1_scripts/self_service_psso_disable.zsh` | Same code, sets `psso_enable` to `false`; for the generic pattern and testing, not offered to users for PSSO (one-way transition) |
+| Reverse request script | `ws1_scripts/self_service_psso_disable.zsh` | Same code, sets `psso_enable` to `false`; for the generic pattern and testing, only offered to users for PSSO for troubleshooting, normally it is a one-way transition. |
 | Sensor | `ws1_sensors/self_service_psso.zsh` | UEM sensor name `self_service_psso` |
 | Preference domain | `io.codeskipper.self_service` | Root's preferences, addressed by name with `/usr/bin/defaults` |
 | Device tag | `macOS_self_service_psso` | Scopes the PSSO configuration |
