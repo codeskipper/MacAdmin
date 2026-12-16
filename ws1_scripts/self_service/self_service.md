@@ -4,15 +4,15 @@ Generic pattern for self-service requests on Macs managed with Workspace ONE: a 
 
 First use case: enabling Platform SSO (PSSO). Plan and open questions: `dev-work/2026-12-01 self_service flag sensor and Intelligence workflow.md`.
 
-**Status (2026-12-04):** the basics work in both directions on a test Mac. Next, test with a wider scope before production. When the approach moves to production, the components move from this `dev-work/` folder to the root `ws1_scripts/` and `ws1_sensors/` folders.
+**Status (2026-12-16):** in production. After manual testing on several Macs found no issues, the PSSO enable request is being made available to more users. The request scripts are in `ws1_scripts/`, the sensor in `ws1_sensors/`, and this documentation and the tests in `ws1_scripts/self_service/` (moved from `dev-work/device_tag_self_service_using_workflow/`).
 
 ## Components
 
 | Component | File or object | Notes |
 | --- | --- | --- |
-| Request script | `dev-work/device_tag_self_service_using_workflow/ws1_scripts/self_service_psso_enable.zsh` | Sets `psso_enable` to `true` |
-| Reverse request script | `dev-work/device_tag_self_service_using_workflow/ws1_scripts/self_service_psso_disable.zsh` | Same code, sets `psso_enable` to `false`; for the generic pattern and testing, not offered to users for PSSO (one-way transition) |
-| Sensor | `dev-work/device_tag_self_service_using_workflow/ws1_sensors/self_service_psso.zsh` | UEM sensor name `self_service_psso` |
+| Request script | `ws1_scripts/self_service_psso_enable.zsh` | Sets `psso_enable` to `true` |
+| Reverse request script | `ws1_scripts/self_service_psso_disable.zsh` | Same code, sets `psso_enable` to `false`; for the generic pattern and testing, not offered to users for PSSO (one-way transition) |
+| Sensor | `ws1_sensors/self_service_psso.zsh` | UEM sensor name `self_service_psso` |
 | Preference domain | `io.codeskipper.self_service` | Root's preferences, addressed by name with `/usr/bin/defaults` |
 | Device tag | `macOS_self_service_psso` | Scopes the PSSO configuration |
 | Intelligence workflows | `macOS_self_service_psso_add_tag`, `macOS_self_service_psso_remove_tag` | Configured in Intelligence |
@@ -63,7 +63,7 @@ Workflows act only on `True` and `False`. The sensor logs to `/tmp/self_service_
 - **Sensor:**
   - Name `self_service_psso`; the name must match `SENSOR` in the request scripts. UEM does not accept hyphens in sensor names; all components of this pattern use underscores only.
   - After changing the sensor code in UEM, run `sudo /usr/local/bin/hubcli sync` on a test Mac and wait about a minute: `hubcli sensors --trigger` otherwise keeps running the old code stored on the Mac (verified 2026-12-03). Update the sensor before the request scripts that depend on it.
-  - Language Zsh, execution context System, return type String; paste `dev-work/device_tag_self_service_using_workflow/ws1_sensors/self_service_psso.zsh`.
+  - Language Zsh, execution context System, return type String; paste `ws1_sensors/self_service_psso.zsh`.
   - Assign it to the eligible smart group, with a Schedule or Event trigger as a fallback.
 - **Scripts:** one script per request file, with language Zsh and execution context System.
   - Optional: on the Variables tab, add `GUIDE_URL` with the https URL of the user guide, which the notification button opens.
@@ -88,17 +88,17 @@ Then copy and adapt the tests.
 Offline tests (no root, no Hub, no UEM). They use a throwaway preference domain in the current user's preferences and a `hubcli` stub whose trigger runs the real sensor:
 
 ```zsh
-zsh dev-work/device_tag_self_service_using_workflow/tests/run_tests.zsh -v
+zsh ws1_scripts/self_service/tests/run_tests.zsh -v
 ```
 
 On a test Mac, as root, after the sensor is assigned in UEM:
 
 ```zsh
 sudo /usr/local/bin/hubcli sensors --trigger self_service_psso; echo "exit $?"   # before any request: Unset
-sudo /bin/zsh dev-work/device_tag_self_service_using_workflow/ws1_scripts/self_service_psso_enable.zsh; echo "exit $?"            # expect exit 0
+sudo /bin/zsh ws1_scripts/self_service_psso_enable.zsh; echo "exit $?"            # expect exit 0
 sudo /usr/local/bin/hubcli sensors --list --json | /usr/bin/jq '.[] | select(.name == "self_service_psso")'
 /usr/bin/defaults read io.codeskipper.self_service                                   # as the user: domain not found
-sudo /bin/zsh dev-work/device_tag_self_service_using_workflow/ws1_scripts/self_service_psso_disable.zsh; echo "exit $?"           # expect exit 0, sensor False
+sudo /bin/zsh ws1_scripts/self_service_psso_disable.zsh; echo "exit $?"           # expect exit 0, sensor False
 sudo /usr/bin/defaults delete io.codeskipper.self_service                            # cleanup
 ```
 

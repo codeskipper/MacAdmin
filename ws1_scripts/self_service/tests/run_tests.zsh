@@ -2,7 +2,7 @@
 
 # script: run_tests.zsh
 # purpose: offline tests for the self_service request scripts self_service_psso_enable.zsh and
-#    self_service_psso_disable.zsh (in ../ws1_scripts/) and their sensor self_service_psso.zsh (in ../ws1_sensors/).
+#    self_service_psso_disable.zsh (in the repository root ws1_scripts/) and their sensor self_service_psso.zsh (in ws1_sensors/).
 #    The scripts are sourced without running main; hubcli is replaced by a stub whose "sensors --trigger" runs the
 #    real sensor, and "sensors --list --json" reports its last result. Preferences are written with the real
 #    /usr/bin/defaults to a throwaway domain in the current user's preferences, deleted afterwards.
@@ -10,7 +10,7 @@
 # usage: zsh run_tests.zsh [-v] [name-filter]
 
 HERE=${0:a:h}
-DIR=${HERE:h}
+DIR=${HERE:h:h:h}
 ENABLE_FILE=$DIR/ws1_scripts/self_service_psso_enable.zsh
 DISABLE_FILE=$DIR/ws1_scripts/self_service_psso_disable.zsh
 SENSOR_FILE=$DIR/ws1_sensors/self_service_psso.zsh

@@ -12,9 +12,9 @@ All components start with `self_service`, followed by the use case and then the 
 
 | Component | Generic pattern | PSSO example |
 | --- | --- | --- |
-| Request script (Hub catalog item) | `dev-work/device_tag_self_service_using_workflow/ws1_scripts/self_service_<use_case>_<action>.zsh` | `self_service_psso_enable.zsh` |
-| Reverse request script (per use case; tested, but not offered for PSSO) | `dev-work/device_tag_self_service_using_workflow/ws1_scripts/self_service_<use_case>_<reverse action>.zsh` | `self_service_psso_disable.zsh` |
-| Sensor | `dev-work/device_tag_self_service_using_workflow/ws1_sensors/self_service_<use_case>.zsh` | `self_service_psso.zsh` (UEM sensor name `self_service_<use_case>`, for example `self_service_psso`) |
+| Request script (Hub catalog item) | `ws1_scripts/self_service_<use_case>_<action>.zsh` | `self_service_psso_enable.zsh` |
+| Reverse request script (per use case; tested, but not offered for PSSO) | `ws1_scripts/self_service_<use_case>_<reverse action>.zsh` | `self_service_psso_disable.zsh` |
+| Sensor | `ws1_sensors/self_service_<use_case>.zsh` | `self_service_psso.zsh` (UEM sensor name `self_service_<use_case>`, for example `self_service_psso`) |
 | Preference domain | `<org reverse DNS>.self_service` | `io.codeskipper.self_service` |
 | Flag key | `<use_case>_<action>` | `psso_enable` |
 | Device tag | `macOS_self_service_<use_case>` | `macOS_self_service_psso` |
@@ -28,6 +28,10 @@ All components start with `self_service`, followed by the use case and then the 
 4. Verify the open questions below on a test Mac and with a test tag before a pilot, and map the timing of each stage (see [Timing map](#timing-map)).
 
 **Directions.** The PSSO transition is one direction only: users are offered the enable request, not the disable request, and the remove workflow is not needed in production for PSSO. The generic self-service pattern with device tags must work in both directions, so the disable script and the remove workflow are kept and tested on test Macs with the PSSO example (decided 2026-12-03).
+
+### Status (2026-12-16)
+
+In production. The administrator tested manually on several Macs and found no issues; the PSSO enable request is now being made available to more users. The components were moved with `git mv` from `dev-work/device_tag_self_service_using_workflow/` to `ws1_scripts/self_service_psso_enable.zsh`, `ws1_scripts/self_service_psso_disable.zsh`, and `ws1_sensors/self_service_psso.zsh`; documentation and tests are in `ws1_scripts/self_service/`. Paths in the dated status entries below refer to the old location.
 
 ### Status (2026-12-04)
 
@@ -78,7 +82,7 @@ Persist flags and metadata with the macOS preferences system (CFPreferences) thr
   - `psso_enable_script_version` (String): `VERSION` of the request script.
 - Access the domain only through two small functions (`pref_write` and `pref_read`) in the script and sensor. They call `/usr/bin/defaults write|read <domain> <key>`, which keeps the domain name and tool invocation in one place. Going through the preferences system also keeps the `cfprefsd` cache consistent, which direct file edits do not.
 
-### Request script (`dev-work/device_tag_self_service_using_workflow/ws1_scripts/self_service_psso_enable.zsh`)
+### Request script (`ws1_scripts/self_service_psso_enable.zsh`)
 
 - Header: `# requires: Workspace ONE Intelligent Hub (hubcli)`. Structure, `VERSION`, `SCRIPT`, and `log()` follow `ws1_sensors/copilot_legacy_app_cleanup.zsh`.
 - Hardcoded settings at the top: preference domain, flag key (`psso_enable`), value (`true`), and sensor name. The reverse `self_service_psso_disable.zsh` (generic pattern and testing; not offered for PSSO) is the same code with value `false`, so a new use case only changes these settings.
@@ -101,7 +105,7 @@ result=$(/usr/local/bin/hubcli sensors --list --json | /usr/bin/jq -er --arg n "
 [[ $result == $EXPECTED_SENSOR_VALUE ]] || { log "sensor reports '$result'"; exit 1; }
 ```
 
-### Sensor (`dev-work/device_tag_self_service_using_workflow/ws1_sensors/self_service_psso.zsh`)
+### Sensor (`ws1_sensors/self_service_psso.zsh`)
 
 - Zsh, runs as root (System context), value type String; always exits `0`. Running as root is required to read root's preference domain.
 - Prints `True` or `False` from the `psso_enable` key, or `Unset` when the key is missing. The third state stops workflows from acting on Macs that never made a request.
