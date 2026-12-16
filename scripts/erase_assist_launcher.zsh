@@ -5,6 +5,7 @@
 #     also known from Apple System Settings as Erase All Content and Settings, often shortened to EACS
 #     without being the account being admin on the Mac and user does not need to know the EFI firmware password
 #     that might have been set on an Intel Mac
+# requires: none (MDM-agnostic)
 
 # The presumption is that this script will be executed as root from a launch daemon
 # or triggered using some self-service tool such as WorkSpace ONE Intelligent Hub.

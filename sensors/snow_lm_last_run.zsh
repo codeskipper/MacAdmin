@@ -2,6 +2,7 @@
 
 # snow_lm_last_run.zsh
 # Purpose: return date string / status code for last run
+# requires: none (MDM-agnostic; reports on Snow License Manager)
 #
 # How: Snow license manager creates and updates the following folder/file after installing when run regularly
 # We'll check if the path exists and if not, return "null"

@@ -1,5 +1,7 @@
 #!/usr/bin/env zsh
 
+# requires: none (MDM-agnostic)
+
 boottime_epoch_seconds=$( /usr/sbin/sysctl -n kern.boottime | awk -F'[ ,]' '{print $4}' )
 
 boottime_timestamp=$( date -r $boottime_epoch_seconds +%Y-%m-%d\ %H:%M:%S%z )

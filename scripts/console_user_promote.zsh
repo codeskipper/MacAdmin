@@ -3,6 +3,7 @@
 # script: console_user_promote.zsh
 # purpose: service script to promote users logged into the console of a Mac
 #    typically used for troubleshooting purpose only
+# requires: none (MDM-agnostic)
 
 # The presumption is that this script will be executed as root from a launch daemon
 # or triggered using some self-service tool such as WorkSpace ONE Intelligent Hub.

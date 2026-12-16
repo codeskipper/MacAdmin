@@ -1,0 +1,12 @@
+{
+  "tags": [
+    {
+      "uuid": "33333333-3333-3333-3333-333333333333",
+      "name": "Self Service Test",
+      "organization_group_uuid": "11111111-1111-1111-1111-111111111111",
+      "organization_group_name": "Test OG",
+      "system_tag": true
+    }
+  ],
+  "total": 1
+}

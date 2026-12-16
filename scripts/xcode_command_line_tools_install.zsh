@@ -1,5 +1,7 @@
 #!/usr/bin/env zsh
 
+# requires: none (MDM-agnostic)
+
 :<<DOC
 xcode_command_line_tools_install.sh
 This script automates the installation of the latest version

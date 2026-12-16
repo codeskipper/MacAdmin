@@ -1,6 +1,7 @@
 #!/usr/bin/env zsh
 
 # find Cisco Port Discovery (CDP) from a Mac
+# requires: none (MDM-agnostic)
 
 # version .4 | 12/2017 | Marnin RU ITS - https://raw.githubusercontent.com/gmarnin/Mac-Scripts/refs/heads/master/switch_script.sh
 # version .5 2025-05-05 -

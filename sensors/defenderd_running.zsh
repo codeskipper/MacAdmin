@@ -1,6 +1,7 @@
 #!/usr/bin/env zsh
 
 # test if Defender Daemon is running
+# requires: none (MDM-agnostic; reports on Microsoft Defender)
 
 # return code 1 if no match
 pgrep -q wdavdaemon_unprivileged
