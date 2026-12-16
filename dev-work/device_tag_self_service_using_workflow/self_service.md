@@ -31,7 +31,7 @@ Naming: underscores only, with the action last (`enable`/`disable` for scripts a
    - `psso_enable_script_version`
 4. Runs `hubcli sensors --trigger self_service_psso`, which runs the sensor and reports its result to UEM, and requires exit `0` and the message "Successfully executed".
 5. Confirms with `hubcli sensors --list --json` that the sensor reports `True` (or `False`) with a new `lastExecutedTime`.
-6. Optionally shows a Hub notification (`NOTIFY=1`); a failed notification is logged but does not fail the request.
+6. Optionally shows a Hub notification (`NOTIFY=1`); a failed notification is logged but does not fail the request. If the `GUIDE_URL` script variable is set, the notification gets an **Open guide** button (`NOTIFY_BUTTON`) whose `hubcli notify -b` action runs `/usr/bin/open '<GUIDE_URL>'` in the user's session, opening the URL in the default browser. The URL must start with `https://` and must not contain spaces, quotes, backslashes, `$`, or backticks; otherwise the URL is ignored and logged, and the notification is shown without the button.
 
 Exit codes:
 
@@ -66,6 +66,7 @@ Workflows act only on `True` and `False`. The sensor logs to `/tmp/self_service_
   - Language Zsh, execution context System, return type String; paste `dev-work/device_tag_self_service_using_workflow/ws1_sensors/self_service_psso.zsh`.
   - Assign it to the eligible smart group, with a Schedule or Event trigger as a fallback.
 - **Scripts:** one script per request file, with language Zsh and execution context System.
+  - Optional: on the Variables tab, add `GUIDE_URL` with the https URL of the user guide, which the notification button opens.
   - Configure the App Catalog customization.
   - Assign to eligible, non-employee-owned Macs with **Show in Hub** enabled. For the enable request, exclude Macs that already have the `macOS_self_service_psso` tag.
 - **Intelligence:**
@@ -77,7 +78,7 @@ Workflows act only on `True` and `False`. The sensor logs to `/tmp/self_service_
 
 Copy the request scripts and the sensor, renaming them `self_service_<use_case>_<action>.zsh` and `self_service_<use_case>.zsh`. Then change only the hardcoded settings:
 
-- request scripts: `SCRIPT`, `FLAG`, `SENSOR`, and the notification texts;
+- request scripts: `SCRIPT`, `FLAG`, `SENSOR`, and the notification texts (`NOTIFY_TITLE`, `NOTIFY_INFO`, `NOTIFY_BUTTON`);
 - sensor: `SCRIPT`, `FLAG`, and the header line `# UEM sensor: name ...`.
 
 Then copy and adapt the tests.

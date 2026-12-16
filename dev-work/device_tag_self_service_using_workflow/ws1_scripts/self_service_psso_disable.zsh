@@ -7,6 +7,8 @@
 #    Generic pattern; a new use case only changes the hardcoded settings below.
 # requires: Workspace ONE Intelligent Hub (hubcli); macOS with /bin/zsh, /usr/bin/defaults and /usr/bin/jq.
 # execution context: System (root). The flag lives in root's preference domain, which the sensor reads as root.
+# UEM script variable (optional): GUIDE_URL, an https URL to a user guide; when set, the notification gets a
+#    button that opens it in the user's default browser.
 # related: ../ws1_sensors/self_service_psso.zsh (sensor) and self_service_psso_enable.zsh (reverse request, this folder)
 # plan: dev-work/2026-12-01 self_service flag sensor and Intelligence workflow.md
 #
@@ -16,7 +18,7 @@
 
 
 # HARDCODED VALUES ARE SET HERE
-VERSION="2026-12-03 #2"
+VERSION="2026-12-15 #1"
 SCRIPT="self_service_psso_disable"
 
 PREF_DOMAIN="io.codeskipper.self_service"  # organization reverse-DNS prefix; change if you must, and in that case in all three files
@@ -26,6 +28,8 @@ SENSOR="self_service_psso"              # UEM sensor name, must match exactly
 
 NOTIFY=1                                # 1 = tell the user through a Hub notification
 NOTIFY_TITLE="Platform SSO"
+NOTIFY_BUTTON="Open guide"              # label of the button that opens GUIDE_URL
+GUIDE_URL="${GUIDE_URL:-}"              # set by the UEM operator as a script variable; empty = no button
 NOTIFY_INFO="Your request was registered. It can take a while before Platform SSO is removed from this Mac."
 
 HUBCLI="/usr/local/bin/hubcli"
@@ -76,6 +80,25 @@ function pref_read() {
 
 function hub() {
     "$HUBCLI" "$@"
+}
+
+# https URL without spaces, quotes, backslashes, or other characters that could escape the button's script
+function valid_guide_url() {
+    [[ "$1" =~ '^https://[A-Za-z0-9._~:/?#@!&()*+,;=%-]+$' ]]
+}
+
+# Hub notification, with a button that opens GUIDE_URL in the user's default browser when it is set and valid.
+# Hub runs the button's -b script in the user's session when clicked (see ws1_scripts/managed_device_registration_notifier.zsh)
+function notify_user() {
+    local -a args=(-t "$NOTIFY_TITLE" -i "$NOTIFY_INFO")
+    if [[ -n "$GUIDE_URL" ]]; then
+        if valid_guide_url "$GUIDE_URL"; then
+            args+=(-a "$NOTIFY_BUTTON" -b "/usr/bin/open '$GUIDE_URL'")
+        else
+            log "GUIDE_URL ignored: must be an https URL without spaces, quotes, or shell special characters"
+        fi
+    fi
+    hub notify "${args[@]}" >/dev/null 2>&1
 }
 
 function console_user() {
@@ -161,7 +184,7 @@ function main() {
     log "Sensor $SENSOR reports $result (run $after)"
 
     if [[ "$NOTIFY" == 1 ]]; then
-        hub notify -t "$NOTIFY_TITLE" -i "$NOTIFY_INFO" >/dev/null 2>&1 || log "Notification not shown"
+        notify_user || log "Notification not shown"
     fi
     return $EXIT_OK
 }

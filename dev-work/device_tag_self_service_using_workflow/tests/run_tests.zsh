@@ -293,6 +293,30 @@ if begin "enable: NOTIFY=0 shows no notification"; then
     finish
 fi
 
+if begin "enable: no GUIDE_URL shows no button"; then
+    run_expect "$ENABLE_FILE" 0 'reports True' GUIDE_URL=
+    expect_hub '^notify -t Platform SSO -i [^-]*set up on this Mac\.$'
+    finish
+fi
+
+if begin "enable: GUIDE_URL adds a button that opens it"; then
+    run_expect "$ENABLE_FILE" 0 'reports True' 'GUIDE_URL=https://example.com/guides/psso?lang=en&v=2#start'
+    expect_hub "^notify -t .* -a Open guide -b /usr/bin/open 'https://example\.com/guides/psso\?lang=en&v=2#start'\$"
+    finish
+fi
+
+for bad in "http://example.com" "https://example.com/a b" "https://example.com/'; touch /tmp/x; '" \
+    'https://example.com/$(id)' 'https://example.com/`id`' 'https://example.com/a"b' 'https://example.com/a\b' \
+    "https://example.com/a"$'\n'"b" "https://"; do
+    if begin "enable: invalid GUIDE_URL ignored: ${bad//$'\n'/\\n}"; then
+        run_expect "$ENABLE_FILE" 0 'GUIDE_URL ignored' "GUIDE_URL=$bad"
+        expect_hub '^notify -t Platform SSO -i '
+        expect_no_hub ' -a | -b '
+        [[ "$OUT" =~ 'reports True' ]] || fail "request did not complete"
+        finish
+    fi
+done
+
 if begin "enable: notification failure does not fail the request"; then
     run_expect "$ENABLE_FILE" 0 'Notification not shown' HUB_NOTIFY_RC=1
     finish
