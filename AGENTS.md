@@ -33,7 +33,7 @@ Classification based on what the code actually calls, as of 2026-11-29. Mentions
 | `ws1_sensors/pkg_version.zsh` | Expects `pkg_id` from a WS1 script variable; any tool that sets that environment variable works (or re-enable `pkg_id="$1"`). |
 | `ws1_sensors/pkginfo.zsh` | Takes `pkg_id` from `$1`; comments describe the WS1 variable alternative. |
 
-**MDM-agnostic:** `scripts/console_user_demote.zsh`, `scripts/console_user_promote.zsh`, `scripts/erase_assist_launcher.zsh` (these three mention Intelligent Hub only as one possible self-service launcher), `scripts/switch_script.zsh`, `scripts/xcode_command_line_tools_install.zsh`, `scripts/experimental/*`, `sensors/battery_charge_limit.zsh`, `sensors/defender_*.zsh`, `sensors/snow_lm_*.zsh`, and `sensors/uptime.zsh`.
+**MDM-agnostic:** `scripts/console_user_demote.zsh`, `scripts/console_user_promote.zsh`, `scripts/erase_assist_launcher.zsh` (these three mention Intelligent Hub only as one possible self-service launcher), `scripts/switch_script.zsh`, `scripts/xcode_command_line_tools_install.zsh`, `scripts/experimental/*`, `sensors/battery_charge_limit.zsh`, `sensors/defender_*.zsh`, `sensors/snow_lm_*.zsh`, `sensors/uptime.zsh`, and, while work in progress, `dev-work/exchange_internet_account/sensors/exchange_internet_account.zsh` (with its probe and tests in the same folder; needs privacy access to the console user's `~/Library/Accounts`).
 
 Rules:
 
