@@ -36,7 +36,7 @@ Goal: an MDM-agnostic sensor (`sensors/exchange_internet_account.zsh`) that repo
 
 1. Whether `ExchangeJWKSCacheDate` advances only while Mail or Calendar is actually used, or also in the background; compare with an account whose services are switched off.
 2. Whether the Exchange account UUID matches Mail (`~/Library/Mail/V10/<UUID>`) and Contacts source folders. This needs Full Disk Access, or the matching narrower grants, to check. Avoid needing it if the database alone gives a good enough activity signal.
-3. Whether Intelligent Hub's sensor runner (probably `hubd`, which has Full Disk Access through the "Intelligent Hub Settings" profile) can read `~/Library/Accounts`; the pilot will show it.
+3. Answered: Intelligent Hub's sensor runner can read `~/Library/Accounts` with the existing "Intelligent Hub Settings" profile (see the pilot results).
 
 ## Probe
 
@@ -58,6 +58,7 @@ Sensor: `dev-work/exchange_internet_account/sensors/exchange_internet_account.zs
 - Before the pilot: the existing profile "Intelligent Hub Settings/V_1" already allows `SystemPolicyAllFiles` (Full Disk Access) for `/Library/Application Support/AirWatch/hubd`, `airwatchd`, `com.ws1.hub.mac`/`com.vmware.hub.mac`, Hub's Munki `managedsoftwareupdate` and `/Library/Application Support/Workflow/workflowd` (verified with `sudo profiles show -output stdout-xml` on the admin Mac, 2026-12-23). `hubd` runs as root, so it most likely runs System-context sensors, but that is not verified. `awcmd` and `hubflagd` also run as root and are not in that profile. No new privacy profile should be needed; if the pilot reports `unreadable`, check the unified log for privacy (TCC) denials to find the process that needs access.
 - Use the pilot to answer:
   - Open question 1: on a test Mac, switch off all services of an Exchange account and watch whether `jwks` keeps resetting to `0d`. Also compare Macs where Mail or Calendar is never opened.
-  - Open question 3: whether the runner can read the database (`unreadable` versus a real state).
+  - Open question 3: answered, see below.
   - Whether the detailed value fits in the UEM sensor value (length limit unknown) when a Mac has several accounts or users.
 - Verified locally (admin Mac, macOS 27.3, as the user from PyCharm, 2026-12-23): output `active` for both accounts, run time about 0.8 s, no names in the output or log, live database unchanged.
+- Verified through UEM (test Mac, macOS 27.3, 2026-12-23): Hub's sensor run reported `active [active on auth Calendars+Contacts+Mail+Notes+Reminders jwks=0d fail=0 graph=?/?/?]`, so the runner can read the database without a new privacy profile. A manual root run shortly afterwards, and a later `hubcli sensors --trigger`, both reported `graph=0/0/0`. The `ExchangeGraphMigration*` properties were therefore missing at first and written later; the cause (for example a recently added or re-authenticated account) is not verified. Treat `graph=?` as possibly temporary, not as an error.
